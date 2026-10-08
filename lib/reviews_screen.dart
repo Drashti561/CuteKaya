@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'write_review_screen.dart';
 
 class ReviewsScreen extends StatefulWidget {
   const ReviewsScreen({super.key});
@@ -34,15 +35,36 @@ class _ReviewsScreenState extends State<ReviewsScreen> {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Text("SHOP", style: TextStyle(fontSize: 11, letterSpacing: 1.2, color: _textGrey)),
+                    Text(
+                      "SHOP",
+                      style: TextStyle(
+                        fontSize: 11,
+                        letterSpacing: 1.2,
+                        color: _textGrey,
+                      ),
+                    ),
                     Icon(Icons.chevron_right, size: 14, color: _textGrey),
-                    Text("BEST SELLERS", style: TextStyle(fontSize: 11, letterSpacing: 1.2, color: _textGrey)),
+                    Text(
+                      "BEST SELLERS",
+                      style: TextStyle(
+                        fontSize: 11,
+                        letterSpacing: 1.2,
+                        color: _textGrey,
+                      ),
+                    ),
                     Icon(Icons.chevron_right, size: 14, color: _textGrey),
-                    Text("REVIEWS", style: TextStyle(fontSize: 11, letterSpacing: 1.2, color: _darkNavy, fontWeight: FontWeight.w600)),
+                    Text(
+                      "REVIEWS",
+                      style: TextStyle(
+                        fontSize: 11,
+                        letterSpacing: 1.2,
+                        color: _darkNavy,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
                   ],
                 ),
                 const SizedBox(height: 24),
-                // Title
                 Text(
                   "Customer\nExperiences",
                   textAlign: TextAlign.center,
@@ -55,15 +77,10 @@ class _ReviewsScreenState extends State<ReviewsScreen> {
                   ),
                 ),
                 const SizedBox(height: 16),
-                // Subtitle
                 Text(
                   "Discover honest feedback from our community on the transformative power of CuteKaya's botanical formulations.",
                   textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontSize: 14,
-                    height: 1.5,
-                    color: _textGrey,
-                  ),
+                  style: TextStyle(fontSize: 14, height: 1.5, color: _textGrey),
                 ),
               ],
             ),
@@ -71,7 +88,7 @@ class _ReviewsScreenState extends State<ReviewsScreen> {
           const SizedBox(height: 20),
 
           // --- Rating Summary Card ---
-          _buildRatingSummaryCard(),
+          _buildRatingSummaryCard(context),
           const SizedBox(height: 20),
 
           // --- Product Banner ---
@@ -89,7 +106,8 @@ class _ReviewsScreenState extends State<ReviewsScreen> {
             date: "October 14, 2023",
             rating: 5,
             title: "Skin feels completely renewed",
-            body: "I've been using the Botanical Serum for three weeks now and the results are scientific. My hyperpigmentation has visibly faded, and my skin feels plumper. The fragrance is naturally earthy and subtle, not overpowering at all. It feels like a high-end spa treatment every morning.",
+            body:
+                "I've been using the Botanical Serum for three weeks now and the results are scientific. My hyperpigmentation has visibly faded, and my skin feels plumper. The fragrance is naturally earthy and subtle, not overpowering at all. It feels like a high-end spa treatment every morning.",
             hasImage: true,
             helpfulCount: 24,
             avatarColor: _darkNavy,
@@ -100,7 +118,8 @@ class _ReviewsScreenState extends State<ReviewsScreen> {
             date: "September 28, 2023",
             rating: 4,
             title: "Exceptional Quality",
-            body: "The absorption rate of this serum is incredible. It doesn't leave any greasy residue, which is perfect for my oily skin. I appreciate the Flocare partnership as the scientific backing gives me confidence in the natural ingredients. Minus one star only because of the premium price point, but you get what you pay for.",
+            body:
+                "The absorption rate of this serum is incredible. It doesn't leave any greasy residue, which is perfect for my oily skin. I appreciate the Flocare partnership as the scientific backing gives me confidence in the natural ingredients. Minus one star only because of the premium price point, but you get what you pay for.",
             hasImage: false,
             helpfulCount: 8,
             avatarColor: _darkNavy,
@@ -111,10 +130,11 @@ class _ReviewsScreenState extends State<ReviewsScreen> {
             date: "September 12, 2023",
             rating: 5,
             title: "Holy Grail Product",
-            body: "Finally found a brand that balances ethics with efficacy. Cruelty-free and vegan, yet delivers results like a medical-grade product. My skin has never looked so luminous. CuteKaya has a customer for life!",
+            body:
+                "Finally found a brand that balances ethics with efficacy. Cruelty-free and vegan, yet delivers results like a medical-grade product. My skin has never looked so luminous. CuteKaya has a customer for life!",
             hasImage: false,
             helpfulCount: 42,
-            avatarColor: const Color(0xFFC4C9E8), // Light purple for this avatar
+            avatarColor: const Color(0xFFC4C9E8),
           ),
 
           const SizedBox(height: 40),
@@ -126,7 +146,7 @@ class _ReviewsScreenState extends State<ReviewsScreen> {
   // ==========================================
   // CARD 1: Rating Summary
   // ==========================================
-  Widget _buildRatingSummaryCard() {
+  Widget _buildRatingSummaryCard(BuildContext context) {
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 20),
       padding: const EdgeInsets.all(24),
@@ -140,7 +160,6 @@ class _ReviewsScreenState extends State<ReviewsScreen> {
           Row(
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              // Left side: Big Number & Stars
               Column(
                 crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
@@ -157,14 +176,14 @@ class _ReviewsScreenState extends State<ReviewsScreen> {
                   const SizedBox(height: 4),
                   Row(
                     mainAxisSize: MainAxisSize.min,
-                    children: List.generate(5, (index) => 
-                      Icon(Icons.star, size: 18, color: _darkNavy)
+                    children: List.generate(
+                      5,
+                      (index) => Icon(Icons.star, size: 18, color: _darkNavy),
                     ),
                   ),
                 ],
               ),
               const SizedBox(width: 24),
-              // Right side: Text
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -193,29 +212,42 @@ class _ReviewsScreenState extends State<ReviewsScreen> {
           ),
           const SizedBox(height: 30),
 
-          // Rating Bars
           _buildRatingBar(5, 0.85, "85%"),
           _buildRatingBar(4, 0.10, "10%"),
           _buildRatingBar(3, 0.03, "3%"),
           _buildRatingBar(2, 0.01, "1%"),
           _buildRatingBar(1, 0.01, "1%"),
-          
+
           const SizedBox(height: 30),
 
-          // Write Review Button
+          // ✅ WRITE A REVIEW → WriteReviewScreen
           SizedBox(
             width: double.infinity,
             height: 55,
             child: ElevatedButton(
-              onPressed: () {},
+              onPressed: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => const WriteReviewScreen(),
+                  ),
+                );
+              },
               style: ElevatedButton.styleFrom(
                 backgroundColor: _darkNavy,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(4),
+                ),
                 elevation: 0,
               ),
               child: const Text(
                 "WRITE A REVIEW",
-                style: TextStyle(color: Colors.white, fontSize: 13, letterSpacing: 1.0, fontWeight: FontWeight.w600),
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: 13,
+                  letterSpacing: 1.0,
+                  fontWeight: FontWeight.w600,
+                ),
               ),
             ),
           ),
@@ -243,7 +275,10 @@ class _ReviewsScreenState extends State<ReviewsScreen> {
             width: 30,
             child: Row(
               children: [
-                Text("$stars", style: TextStyle(fontSize: 13, color: _darkNavy)),
+                Text(
+                  "$stars",
+                  style: TextStyle(fontSize: 13, color: _darkNavy),
+                ),
                 const SizedBox(width: 2),
                 Icon(Icons.star_border, size: 14, color: _darkNavy),
               ],
@@ -283,13 +318,12 @@ class _ReviewsScreenState extends State<ReviewsScreen> {
       margin: const EdgeInsets.symmetric(horizontal: 20),
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: const Color(0xFFF4F6FC), // Very light lavender/blue background
+        color: const Color(0xFFF4F6FC),
         borderRadius: BorderRadius.circular(4),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Product Image
           Container(
             width: 80,
             height: 80,
@@ -297,11 +331,11 @@ class _ReviewsScreenState extends State<ReviewsScreen> {
             child: Image.network(
               'https://images.unsplash.com/photo-1620916566398-39f1143ab7be?auto=format&fit=crop&q=80&w=150',
               fit: BoxFit.cover,
-              errorBuilder: (context, error, stackTrace) => const Icon(Icons.image_not_supported, color: Colors.grey),
+              errorBuilder: (context, error, stackTrace) =>
+                  const Icon(Icons.image_not_supported, color: Colors.grey),
             ),
           ),
           const SizedBox(width: 16),
-          // Details
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -340,14 +374,13 @@ class _ReviewsScreenState extends State<ReviewsScreen> {
   }
 
   // ==========================================
-  // Filter & Sorting Section
+  // Filter & Sorting
   // ==========================================
   Widget _buildFiltersAndSorting() {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 20.0),
       child: Column(
         children: [
-          // Filter Chips
           Row(
             children: [
               _buildFilterChip("All Reviews", 0),
@@ -356,12 +389,13 @@ class _ReviewsScreenState extends State<ReviewsScreen> {
             ],
           ),
           const SizedBox(height: 20),
-          
-          // Sort By
           Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Text("Sort by:", style: TextStyle(fontSize: 15, color: _darkNavy)),
+              Text(
+                "Sort by:",
+                style: TextStyle(fontSize: 15, color: _darkNavy),
+              ),
               const SizedBox(width: 16),
               DropdownButton<String>(
                 value: "Most Recent",
@@ -372,13 +406,17 @@ class _ReviewsScreenState extends State<ReviewsScreen> {
                   fontWeight: FontWeight.w600,
                   color: _darkNavy,
                 ),
-                items: <String>['Most Recent', 'Highest Rating', 'Lowest Rating']
-                    .map((String value) {
-                  return DropdownMenuItem<String>(
-                    value: value,
-                    child: Text(value),
-                  );
-                }).toList(),
+                items:
+                    <String>[
+                      'Most Recent',
+                      'Highest Rating',
+                      'Lowest Rating',
+                    ].map((String value) {
+                      return DropdownMenuItem<String>(
+                        value: value,
+                        child: Text(value),
+                      );
+                    }).toList(),
                 onChanged: (_) {},
               ),
             ],
@@ -403,9 +441,7 @@ class _ReviewsScreenState extends State<ReviewsScreen> {
         decoration: BoxDecoration(
           color: isSelected ? _darkNavy : Colors.white,
           borderRadius: BorderRadius.circular(20),
-          border: Border.all(
-            color: isSelected ? _darkNavy : _borderColor,
-          ),
+          border: Border.all(color: isSelected ? _darkNavy : _borderColor),
         ),
         child: Text(
           label,
@@ -420,7 +456,7 @@ class _ReviewsScreenState extends State<ReviewsScreen> {
   }
 
   // ==========================================
-  // Review Item Widget
+  // Review Item
   // ==========================================
   Widget _buildReviewItem({
     required String initials,
@@ -438,11 +474,9 @@ class _ReviewsScreenState extends State<ReviewsScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Header Row: Avatar, Name, Stars
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Avatar
               Container(
                 width: 48,
                 height: 48,
@@ -453,25 +487,34 @@ class _ReviewsScreenState extends State<ReviewsScreen> {
                 alignment: Alignment.center,
                 child: Text(
                   initials,
-                  style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w500),
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 16,
+                    fontWeight: FontWeight.w500,
+                  ),
                 ),
               ),
               const SizedBox(width: 12),
-              
-              // Name & Verification
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
                       name,
-                      style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: _darkNavy),
+                      style: TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w600,
+                        color: _darkNavy,
+                      ),
                     ),
                     const SizedBox(height: 4),
                     Row(
                       children: [
                         Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 6,
+                            vertical: 2,
+                          ),
                           decoration: BoxDecoration(
                             color: _verifiedGreenBg,
                             borderRadius: BorderRadius.circular(2),
@@ -496,8 +539,6 @@ class _ReviewsScreenState extends State<ReviewsScreen> {
                   ],
                 ),
               ),
-              
-              // Star Rating
               Row(
                 children: List.generate(5, (index) {
                   return Icon(
@@ -510,8 +551,6 @@ class _ReviewsScreenState extends State<ReviewsScreen> {
             ],
           ),
           const SizedBox(height: 16),
-
-          // Review Title
           Text(
             title,
             style: TextStyle(
@@ -522,18 +561,10 @@ class _ReviewsScreenState extends State<ReviewsScreen> {
             ),
           ),
           const SizedBox(height: 8),
-
-          // Review Body
           Text(
             body,
-            style: TextStyle(
-              fontSize: 14,
-              height: 1.6,
-              color: _textGrey,
-            ),
+            style: TextStyle(fontSize: 14, height: 1.6, color: _textGrey),
           ),
-          
-          // Optional Review Image
           if (hasImage) ...[
             const SizedBox(height: 16),
             Container(
@@ -542,26 +573,27 @@ class _ReviewsScreenState extends State<ReviewsScreen> {
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(4),
                 image: const DecorationImage(
-                  image: NetworkImage('https://images.unsplash.com/photo-1598440947619-2c35fc9aa908?auto=format&fit=crop&q=80&w=150'),
+                  image: NetworkImage(
+                    'https://images.unsplash.com/photo-1598440947619-2c35fc9aa908?auto=format&fit=crop&q=80&w=150',
+                  ),
                   fit: BoxFit.cover,
                 ),
               ),
             ),
           ],
-          
           const SizedBox(height: 16),
-
-          // Footer: Helpful & Report
           Row(
             children: [
               Icon(Icons.thumb_up_alt_outlined, size: 16, color: _darkNavy),
               const SizedBox(width: 6),
-              Text("Helpful ($helpfulCount)", style: TextStyle(fontSize: 13, color: _darkNavy)),
+              Text(
+                "Helpful ($helpfulCount)",
+                style: TextStyle(fontSize: 13, color: _darkNavy),
+              ),
               const SizedBox(width: 24),
               Text("Report", style: TextStyle(fontSize: 13, color: _darkNavy)),
             ],
           ),
-          
           const SizedBox(height: 24),
           Divider(color: _borderColor),
         ],

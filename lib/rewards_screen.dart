@@ -205,8 +205,8 @@ class RewardsScreen extends StatelessWidget {
 
                 // Product Image (Placeholder)
                 // Replace this with your actual Image.asset('assets/images/keratin_jar.png')
-                Image.network(
-                  'https://images.unsplash.com/photo-1620916566398-39f1143ab7be?auto=format&fit=crop&q=80&w=300',
+                Image.asset(
+                  'assets/images/Hair_Mask.png',
                   height: 200,
                   fit: BoxFit.contain,
                   errorBuilder: (context, error, stackTrace) => const Icon(

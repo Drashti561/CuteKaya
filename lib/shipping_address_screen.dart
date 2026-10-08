@@ -1,147 +1,190 @@
 import 'package:flutter/material.dart';
+import 'payment_method_screen.dart';
+import 'product.dart';
 
 class ShippingAddressScreen extends StatefulWidget {
-  const ShippingAddressScreen({super.key});
+  final Product? product;
+
+  const ShippingAddressScreen({super.key, this.product});
 
   @override
   State<ShippingAddressScreen> createState() => _ShippingAddressScreenState();
 }
 
 class _ShippingAddressScreenState extends State<ShippingAddressScreen> {
-  // State for selections (0 = Primary, 1 = Summer Home)
   int _selectedAddressIndex = 0;
-
-  // State for delivery (0 = Standard, 1 = Express)
   int _selectedDeliveryIndex = 0;
 
-  // Custom Colors
   final Color _darkNavy = const Color(0xFF131D31);
   final Color _textGrey = const Color(0xFF6B7280);
   final Color _borderColor = const Color(0xFFE5E7EB);
-  final Color _summaryBgColor = const Color(
-    0xFFF4F6FC,
-  ); // Light lavender background
+  final Color _summaryBgColor = const Color(0xFFF4F6FC);
   final Color _selectedBgColor = const Color(0xFFF4F6FC);
-  final Color _complementaryGold = const Color(0xFFB8860B); // Gold/brown color
+  final Color _complementaryGold = const Color(0xFFB8860B);
+
+  // ==========================================
+  // PRICE HELPERS
+  // ==========================================
+  double get _productPrice {
+    if (widget.product == null) return 0;
+    final raw = widget.product!.price.replaceAll(RegExp(r'[^0-9.]'), '');
+    return double.tryParse(raw) ?? 0;
+  }
+
+  double get _shippingCost => _selectedDeliveryIndex == 1 ? 15.00 : 0.00;
+
+  double get _vat => _productPrice * 0.05;
+
+  double get _total => _productPrice + _shippingCost + _vat;
+
+  String _formatPrice(double value) => '₹${value.toStringAsFixed(2)}';
 
   @override
   Widget build(BuildContext context) {
-    return SingleChildScrollView(
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 20.0),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const SizedBox(height: 20),
+    // DEBUG
+    debugPrint('===== SHIPPING SCREEN =====');
+    debugPrint('product: ${widget.product?.title}');
+    debugPrint('price: ${widget.product?.price}');
+    debugPrint('_total: $_total');
+    debugPrint('===========================');
 
-            // --- Shipping Address Section ---
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              crossAxisAlignment: CrossAxisAlignment.end,
+    return Scaffold(
+      backgroundColor: Colors.white,
+      appBar: AppBar(
+        backgroundColor: Colors.white,
+        elevation: 0,
+        scrolledUnderElevation: 0,
+        surfaceTintColor: Colors.transparent,
+        leading: IconButton(
+          icon: Icon(Icons.arrow_back, color: _darkNavy),
+          onPressed: () => Navigator.pop(context),
+        ),
+        title: Text(
+          'Checkout',
+          style: TextStyle(
+            fontFamily: 'Serif',
+            fontSize: 18,
+            fontWeight: FontWeight.w500,
+            color: _darkNavy,
+          ),
+        ),
+        centerTitle: true,
+      ),
+      body: SafeArea(
+        child: SingleChildScrollView(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 20.0),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                const SizedBox(height: 20),
+
+                // --- Shipping Address Header ---
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    Text(
+                      "Shipping Address",
+                      style: TextStyle(
+                        fontSize: 28,
+                        fontFamily: 'Serif',
+                        fontWeight: FontWeight.w400,
+                        color: _darkNavy,
+                      ),
+                    ),
+                    Text(
+                      "Add New",
+                      style: TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w500,
+                        color: _darkNavy,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 20),
+
+                _buildAddressOption(
+                  index: 0,
+                  title: "Primary Residence",
+                  address:
+                      "482 Botanical Gardens Way\nSuite 102, Chelsea\nLondon, SW3 4LZ\nUnited Kingdom",
+                ),
+                const SizedBox(height: 12),
+
+                _buildAddressOption(
+                  index: 1,
+                  title: "Summer Home",
+                  address: "12 Azure Coast Avenue\nMenton, 06500\nFrance",
+                ),
+                const SizedBox(height: 40),
+
+                // --- Delivery Choice ---
                 Text(
-                  "Shipping Address",
+                  "Delivery Choice",
                   style: TextStyle(
-                    fontSize: 28,
+                    fontSize: 26,
                     fontFamily: 'Serif',
                     fontWeight: FontWeight.w400,
                     color: _darkNavy,
                   ),
                 ),
-                Text(
-                  "Add New",
-                  style: TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w500,
-                    color: _darkNavy,
+                const SizedBox(height: 20),
+
+                _buildDeliveryOption(
+                  index: 0,
+                  title: "Complimentary",
+                  subtitle: "Standard Delivery",
+                  detail: "3-5 Business Days",
+                  isSelected: _selectedDeliveryIndex == 0,
+                ),
+                const SizedBox(height: 12),
+
+                _buildDeliveryOption(
+                  index: 1,
+                  title: "₹15.00",
+                  subtitle: "Express Courier",
+                  detail: "Next Day Delivery",
+                  isSelected: _selectedDeliveryIndex == 1,
+                ),
+                const SizedBox(height: 40),
+
+                // --- Order Summary ---
+                _buildOrderSummaryCard(),
+                const SizedBox(height: 40),
+
+                // --- Footer Links ---
+                Center(
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      _buildFooterLink("Privacy"),
+                      const SizedBox(width: 24),
+                      _buildFooterLink("Shipping Info"),
+                      const SizedBox(width: 24),
+                      _buildFooterLink("Returns"),
+                    ],
                   ),
                 ),
+                const SizedBox(height: 16),
+                Center(
+                  child: Text(
+                    "© 2024 Cutekaya Cosmetics. All Rights Reserved.",
+                    style: TextStyle(fontSize: 12, color: _textGrey),
+                  ),
+                ),
+                const SizedBox(height: 40),
               ],
             ),
-            const SizedBox(height: 20),
-
-            // Address Option 1 (Selected)
-            _buildAddressOption(
-              index: 0,
-              title: "Primary Residence",
-              address:
-                  "482 Botanical Gardens Way\nSuite 102, Chelsea\nLondon, SW3 4LZ\nUnited Kingdom",
-            ),
-            const SizedBox(height: 12),
-
-            // Address Option 2 (Unselected)
-            _buildAddressOption(
-              index: 1,
-              title: "Summer Home",
-              address: "12 Azure Coast Avenue\nMenton, 06500\nFrance",
-            ),
-            const SizedBox(height: 40),
-
-            // --- Delivery Choice Section ---
-            Text(
-              "Delivery Choice",
-              style: TextStyle(
-                fontSize: 26,
-                fontFamily: 'Serif',
-                fontWeight: FontWeight.w400,
-                color: _darkNavy,
-              ),
-            ),
-            const SizedBox(height: 20),
-
-            // Delivery Option 1 (Standard - Selected)
-            _buildDeliveryOption(
-              index: 0,
-              title: "Complimentary",
-              subtitle: "Standard Delivery",
-              detail: "3-5 Business Days",
-              isSelected: _selectedDeliveryIndex == 0,
-            ),
-            const SizedBox(height: 12),
-
-            // Delivery Option 2 (Express - Unselected)
-            _buildDeliveryOption(
-              index: 1,
-              title: "₹15.00",
-              subtitle: "Express Courier",
-              detail: "Next Day Delivery",
-              isSelected: _selectedDeliveryIndex == 1,
-            ),
-            const SizedBox(height: 40),
-
-            // --- Order Summary Card ---
-            _buildOrderSummaryCard(),
-            const SizedBox(height: 40),
-
-            // --- Footer Links ---
-            Center(
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  _buildFooterLink("Privacy"),
-                  const SizedBox(width: 24),
-                  _buildFooterLink("Shipping Info"),
-                  const SizedBox(width: 24),
-                  _buildFooterLink("Returns"),
-                ],
-              ),
-            ),
-            const SizedBox(height: 16),
-            Center(
-              child: Text(
-                "© 2024 Cutekaya Cosmetics. All Rights Reserved.",
-                style: TextStyle(fontSize: 12, color: _textGrey),
-              ),
-            ),
-            const SizedBox(height: 40),
-          ],
+          ),
         ),
       ),
     );
   }
 
   // ==========================================
-  // Helper Widget: Address Option
+  // Address Option
   // ==========================================
   Widget _buildAddressOption({
     required int index,
@@ -151,11 +194,7 @@ class _ShippingAddressScreenState extends State<ShippingAddressScreen> {
     bool isSelected = _selectedAddressIndex == index;
 
     return GestureDetector(
-      onTap: () {
-        setState(() {
-          _selectedAddressIndex = index;
-        });
-      },
+      onTap: () => setState(() => _selectedAddressIndex = index),
       child: Container(
         width: double.infinity,
         padding: const EdgeInsets.all(20),
@@ -212,7 +251,7 @@ class _ShippingAddressScreenState extends State<ShippingAddressScreen> {
   }
 
   // ==========================================
-  // Helper Widget: Delivery Option
+  // Delivery Option
   // ==========================================
   Widget _buildDeliveryOption({
     required int index,
@@ -222,11 +261,7 @@ class _ShippingAddressScreenState extends State<ShippingAddressScreen> {
     required bool isSelected,
   }) {
     return GestureDetector(
-      onTap: () {
-        setState(() {
-          _selectedDeliveryIndex = index;
-        });
-      },
+      onTap: () => setState(() => _selectedDeliveryIndex = index),
       child: Container(
         width: double.infinity,
         padding: const EdgeInsets.all(20),
@@ -290,7 +325,7 @@ class _ShippingAddressScreenState extends State<ShippingAddressScreen> {
   }
 
   // ==========================================
-  // Helper Widget: Order Summary Card
+  // Order Summary Card
   // ==========================================
   Widget _buildOrderSummaryCard() {
     return Container(
@@ -303,7 +338,6 @@ class _ShippingAddressScreenState extends State<ShippingAddressScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Title
           Text(
             "Order Summary",
             style: TextStyle(
@@ -317,38 +351,34 @@ class _ShippingAddressScreenState extends State<ShippingAddressScreen> {
           Divider(color: _borderColor),
           const SizedBox(height: 20),
 
-          // Product 1
-          _buildProductRow(
-            image:
-                'https://images.unsplash.com/photo-1620916566398-39f1143ab7be?auto=format&fit=crop&q=80&w=150',
-            title: "BIO-ACTIVE SERUM",
-            subtitle: "30ml • Qty: 1",
-            price: "₹85.00",
-          ),
-          const SizedBox(height: 20),
+          // Product row
+          if (widget.product != null)
+            _buildProductRow(
+              imagePath: widget.product!.image,
+              title: widget.product!.title.toUpperCase(),
+              subtitle: "50ml • Qty: 1",
+              price: widget.product!.price,
+            )
+          else
+            Text(
+              "No product selected",
+              style: TextStyle(fontSize: 14, color: _textGrey),
+            ),
 
-          // Product 2
-          _buildProductRow(
-            image:
-                'https://images.unsplash.com/photo-1608248543803-ba4f8c70ae0b?auto=format&fit=crop&q=80&w=150',
-            title: "HYDRA-SILK CREAM",
-            subtitle: "50ml • Qty: 1",
-            price: null, // No price displayed in the image for this item
-          ),
           const SizedBox(height: 20),
           Divider(color: _borderColor),
           const SizedBox(height: 20),
 
-          // Summary Rows
-          _buildSummaryRow("Subtotal", "₹147.00"),
+          // Summary
+          _buildSummaryRow("Subtotal", _formatPrice(_productPrice)),
           const SizedBox(height: 12),
           _buildSummaryRow(
             "Shipping",
-            "Complimentary",
-            valueColor: _complementaryGold,
+            _shippingCost == 0 ? "Complimentary" : _formatPrice(_shippingCost),
+            valueColor: _shippingCost == 0 ? _complementaryGold : null,
           ),
           const SizedBox(height: 12),
-          _buildSummaryRow("VAT (Included)", "₹24.50"),
+          _buildSummaryRow("VAT (Included)", _formatPrice(_vat)),
           const SizedBox(height: 16),
           Divider(color: _borderColor),
           const SizedBox(height: 16),
@@ -367,7 +397,7 @@ class _ShippingAddressScreenState extends State<ShippingAddressScreen> {
                 ),
               ),
               Text(
-                "₹147.00",
+                _formatPrice(_total),
                 style: TextStyle(
                   fontSize: 22,
                   fontFamily: 'Serif',
@@ -379,13 +409,21 @@ class _ShippingAddressScreenState extends State<ShippingAddressScreen> {
           ),
           const SizedBox(height: 30),
 
-          // Proceed Button
+          // ============ PROCEED TO PAYMENT ============
           SizedBox(
             width: double.infinity,
             height: 55,
             child: ElevatedButton(
               onPressed: () {
-                // Proceed to payment
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => PaymentMethodScreen(
+                      product: widget.product, // product pass
+                      total: _total, // total pass ← IMPORTANT
+                    ),
+                  ),
+                );
               },
               style: ElevatedButton.styleFrom(
                 backgroundColor: _darkNavy,
@@ -407,7 +445,6 @@ class _ShippingAddressScreenState extends State<ShippingAddressScreen> {
           ),
           const SizedBox(height: 16),
 
-          // Terms Text
           Center(
             child: Text(
               "By placing your order, you agree to our Terms\n& Privacy Policy.",
@@ -417,7 +454,6 @@ class _ShippingAddressScreenState extends State<ShippingAddressScreen> {
           ),
           const SizedBox(height: 24),
 
-          // Badges (Vegan, Organic, Recyclable)
           Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
@@ -433,8 +469,11 @@ class _ShippingAddressScreenState extends State<ShippingAddressScreen> {
     );
   }
 
+  // ==========================================
+  // Product Row
+  // ==========================================
   Widget _buildProductRow({
-    required String image,
+    required String imagePath,
     required String title,
     required String subtitle,
     String? price,
@@ -442,21 +481,28 @@ class _ShippingAddressScreenState extends State<ShippingAddressScreen> {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        // Product Image
         Container(
           width: 60,
           height: 60,
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(4),
             color: Colors.white,
-            image: DecorationImage(
-              image: NetworkImage(image),
-              fit: BoxFit.cover,
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: Image.asset(
+            imagePath,
+            fit: BoxFit.cover,
+            errorBuilder: (context, error, stackTrace) => Container(
+              color: const Color(0xFFF1F1F5),
+              child: const Icon(
+                Icons.image_outlined,
+                color: Colors.grey,
+                size: 22,
+              ),
             ),
           ),
         ),
         const SizedBox(width: 16),
-        // Product Details
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,

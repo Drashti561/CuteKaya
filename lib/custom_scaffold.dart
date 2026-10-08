@@ -7,12 +7,19 @@ import 'package:cutekaya/search_screen.dart';
 import 'package:cutekaya/cart_screen.dart';
 import 'package:cutekaya/profile.dart';
 import 'package:cutekaya/rewards_screen.dart';
+import 'package:cutekaya/about_us.dart'; // <-- ADD
 
 class CustomScaffold extends StatefulWidget {
   final Widget body;
   final int currentIndex;
+  final bool showBack;
 
-  const CustomScaffold({super.key, required this.body, this.currentIndex = 0});
+  const CustomScaffold({
+    super.key,
+    required this.body,
+    this.currentIndex = 0,
+    this.showBack = false,
+  });
 
   @override
   State<CustomScaffold> createState() => _CustomScaffoldState();
@@ -112,6 +119,17 @@ class _CustomScaffoldState extends State<CustomScaffold> {
     );
   }
 
+  // ✅ About Us open
+  void _openAboutUs() {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) =>
+            const CustomScaffold(currentIndex: -1, body: AboutUsScreen()),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -119,22 +137,18 @@ class _CustomScaffoldState extends State<CustomScaffold> {
       backgroundColor: Colors.white,
 
       // =========================================================
-      // DRAWER (SIDEBAR) — WHITE HEADER, NO BLUE
+      // DRAWER
       // =========================================================
       drawer: Drawer(
         backgroundColor: Colors.white,
         child: ListView(
           padding: EdgeInsets.zero,
           children: [
-            // ✅ WHITE HEADER (blue color removed)
             DrawerHeader(
               decoration: const BoxDecoration(
-                color: Colors.white, // <-- Changed from dark blue to white
+                color: Colors.white,
                 border: Border(
-                  bottom: BorderSide(
-                    color: Color(0xFFF0F0F2), // subtle divider line
-                    width: 1.0,
-                  ),
+                  bottom: BorderSide(color: Color(0xFFF0F0F2), width: 1.0),
                 ),
               ),
               child: Column(
@@ -148,7 +162,7 @@ class _CustomScaffoldState extends State<CustomScaffold> {
                     errorBuilder: (context, error, stackTrace) => const Text(
                       'Cute Kaya',
                       style: TextStyle(
-                        color: Color(0xFF131D31), // dark navy text
+                        color: Color(0xFF131D31),
                         fontSize: 22,
                         fontWeight: FontWeight.bold,
                       ),
@@ -157,10 +171,7 @@ class _CustomScaffoldState extends State<CustomScaffold> {
                   const SizedBox(height: 8),
                   const Text(
                     'Pure. Natural. Transformative.',
-                    style: TextStyle(
-                      color: Color(0xFF6B7280), // grey text (visible on white)
-                      fontSize: 11,
-                    ),
+                    style: TextStyle(color: Color(0xFF6B7280), fontSize: 11),
                   ),
                 ],
               ),
@@ -229,6 +240,16 @@ class _CustomScaffoldState extends State<CustomScaffold> {
                 _openRewards();
               },
             ),
+
+            // ✅ ABOUT US — nava item
+            ListTile(
+              leading: const Icon(Icons.info_outline),
+              title: const Text('About Us'),
+              onTap: () {
+                Navigator.pop(context);
+                _openAboutUs();
+              },
+            ),
           ],
         ),
       ),
@@ -245,15 +266,22 @@ class _CustomScaffoldState extends State<CustomScaffold> {
         titleSpacing: 0,
         title: Row(
           children: [
-            // --- LEFT: Menu icon ---
             IconButton(
-              icon: const Icon(Icons.menu, color: Color(0xFF1B233D), size: 22),
-              onPressed: () => _scaffoldKey.currentState?.openDrawer(),
+              icon: Icon(
+                widget.showBack ? Icons.arrow_back : Icons.menu,
+                color: const Color(0xFF1B233D),
+                size: 22,
+              ),
+              onPressed: () {
+                if (widget.showBack) {
+                  Navigator.pop(context);
+                } else {
+                  _scaffoldKey.currentState?.openDrawer();
+                }
+              },
               padding: const EdgeInsets.symmetric(horizontal: 6),
               constraints: const BoxConstraints(minWidth: 34, minHeight: 34),
             ),
-
-            // --- LEFT: Logo ---
             Image.asset(
               'assets/images/logo.png',
               height: 30,
@@ -262,15 +290,13 @@ class _CustomScaffoldState extends State<CustomScaffold> {
               errorBuilder: (context, error, stackTrace) =>
                   const Icon(Icons.spa, color: Color(0xFF1B233D), size: 24),
             ),
-
-            // --- CENTER: CuteKaya ---
             const Expanded(
               child: Center(
                 child: Text(
                   'CuteKaya',
                   style: TextStyle(
                     color: Color(0xFF1B233D),
-                    fontWeight: FontWeight.w600,
+                    fontWeight: FontWeight.w300,
                     fontSize: 20,
                     fontFamily: 'Serif',
                     letterSpacing: 0.3,
@@ -278,8 +304,6 @@ class _CustomScaffoldState extends State<CustomScaffold> {
                 ),
               ),
             ),
-
-            // --- RIGHT: Icons ---
             IconButton(
               icon: const Icon(
                 Icons.search,
@@ -326,19 +350,21 @@ class _CustomScaffoldState extends State<CustomScaffold> {
       body: widget.body,
 
       // =========================================================
-      // BOTTOM NAVIGATION BAR (5 items)
+      // BOTTOM NAVIGATION BAR
       // =========================================================
       bottomNavigationBar: Container(
         decoration: const BoxDecoration(
           border: Border(top: BorderSide(color: Color(0xFFF0F0F2), width: 1.0)),
         ),
         child: BottomNavigationBar(
-          currentIndex: _selectedIndex.clamp(0, 4),
+          currentIndex: _selectedIndex < 0 ? 0 : _selectedIndex.clamp(0, 4),
           onTap: _onBottomNavTapped,
           type: BottomNavigationBarType.fixed,
           backgroundColor: Colors.white,
           elevation: 0,
-          selectedItemColor: const Color(0xFF192038),
+          selectedItemColor: _selectedIndex < 0
+              ? const Color(0xFF9E9DAA)
+              : const Color(0xFF192038),
           unselectedItemColor: const Color(0xFF9E9DAA),
           selectedFontSize: 9.0,
           unselectedFontSize: 9.0,

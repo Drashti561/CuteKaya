@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:cutekaya/shipping_address_screen.dart';
+import 'package:cutekaya/product.dart';
+import 'package:cutekaya/product_description.dart';
 
 class CartScreen extends StatefulWidget {
   const CartScreen({super.key});
@@ -8,44 +11,24 @@ class CartScreen extends StatefulWidget {
 }
 
 class _CartScreenState extends State<CartScreen> {
-  final List<Map<String, dynamic>> _cartItems = [
-    {
-      'title': 'Hyaluronic Dew Drops',
-      'subtitle': '30ml | Intensive Hydration',
-      'price': 420.00,
-      'quantity': 1,
-      'image':
-          'https://images.unsplash.com/photo-1620916566398-39f1143ab7be?auto=format&fit=crop&q=80&w=200',
-    },
-    {
-      'title': 'Velvet Cloud Moisturizer',
-      'subtitle': '50ml | All-Day Barrier Repair',
-      'price': 420.00,
-      'quantity': 1,
-      'image':
-          'https://images.unsplash.com/photo-1608248543803-ba4f8c70ae0b?auto=format&fit=crop&q=80&w=200',
-    },
-    {
-      'title': 'Botanical Milk Cleanser',
-      'subtitle': '150ml | pH Balanced',
-      'price': 380.00,
-      'quantity': 1,
-      'image':
-          'https://images.unsplash.com/photo-1556228578-0d85b1a4d571?auto=format&fit=crop&q=80&w=200',
-    },
-  ];
+  // ✅ ProductDescriptionScreen mathi cart items
+  List<Product> get _cartItems => ProductDescriptionScreen.cartItems;
 
   String _formatPrice(double price) {
     return '₹${price.toStringAsFixed(2)}';
   }
 
-  void _updateQuantity(int index, int change) {
-    setState(() {
-      int newQuantity = _cartItems[index]['quantity'] + change;
-      if (newQuantity > 0) {
-        _cartItems[index]['quantity'] = newQuantity;
-      }
-    });
+  double _parsePrice(String price) {
+    final raw = price.replaceAll(RegExp(r'[^0-9.]'), '');
+    return double.tryParse(raw) ?? 0;
+  }
+
+  double get _subtotal {
+    double total = 0;
+    for (var item in _cartItems) {
+      total += _parsePrice(item.price);
+    }
+    return total;
   }
 
   void _removeItem(int index) {
@@ -54,12 +37,36 @@ class _CartScreenState extends State<CartScreen> {
     });
   }
 
+  // ==========================================
+  // ✅ BUY NOW → Shipping Address
+  // ==========================================
+  void _buyNow() {
+    if (_cartItems.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Your cart is empty'),
+          duration: Duration(seconds: 1),
+        ),
+      );
+      return;
+    }
+
+    final product = _cartItems.first;
+
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => ShippingAddressScreen(product: product),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        // --- Header Section ---
+        // --- Header ---
         Padding(
           padding: const EdgeInsets.fromLTRB(20, 20, 20, 10),
           child: Column(
@@ -83,7 +90,7 @@ class _CartScreenState extends State<CartScreen> {
           ),
         ),
 
-        // --- Cart Items List ---
+        // --- Cart Items ---
         Expanded(
           child: _cartItems.isEmpty
               ? const Center(
@@ -104,17 +111,97 @@ class _CartScreenState extends State<CartScreen> {
                   },
                 ),
         ),
+
+        // ==========================================
+        // ✅ BOTTOM — TOTAL + BUY NOW
+        // ==========================================
+        if (_cartItems.isNotEmpty)
+          Container(
+            padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
+            decoration: const BoxDecoration(
+              color: Colors.white,
+              border: Border(
+                top: BorderSide(color: Color(0xFFF0F0F2), width: 1),
+              ),
+            ),
+            child: Column(
+              children: [
+                // Subtotal
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(
+                      "Subtotal",
+                      style: TextStyle(fontSize: 14, color: Colors.grey[600]),
+                    ),
+                    Text(
+                      _formatPrice(_subtotal),
+                      style: const TextStyle(
+                        fontSize: 18,
+                        fontFamily: 'Serif',
+                        fontWeight: FontWeight.w700,
+                        color: Color(0xFF1A1A1A),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 14),
+
+                // BUY NOW
+                SizedBox(
+                  width: double.infinity,
+                  height: 55,
+                  child: ElevatedButton(
+                    onPressed: _buyNow,
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: const Color(0xFF181F34),
+                      foregroundColor: Colors.white,
+                      elevation: 0,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(2),
+                      ),
+                    ),
+                    child: const Text(
+                      "BUY NOW",
+                      style: TextStyle(
+                        fontSize: 13,
+                        letterSpacing: 1.5,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 10),
+
+                // Secure
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(Icons.lock_outline, size: 12, color: Colors.grey[500]),
+                    const SizedBox(width: 4),
+                    Text(
+                      "Secure Checkout",
+                      style: TextStyle(fontSize: 11, color: Colors.grey[500]),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
       ],
     );
   }
 
-  Widget _buildCartItem(Map<String, dynamic> item, int index) {
+  // ==========================================
+  // Cart Item
+  // ==========================================
+  Widget _buildCartItem(Product item, int index) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 24.0),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // ✅ FIX 1: Image width 100 thi 80 kari
+          // Image
           Container(
             width: 80,
             height: 80,
@@ -124,8 +211,8 @@ class _CartScreenState extends State<CartScreen> {
             ),
             child: ClipRRect(
               borderRadius: BorderRadius.circular(4),
-              child: Image.network(
-                item['image'],
+              child: Image.asset(
+                item.image,
                 fit: BoxFit.cover,
                 errorBuilder: (context, error, stackTrace) =>
                     const Icon(Icons.image_not_supported, color: Colors.grey),
@@ -140,10 +227,9 @@ class _CartScreenState extends State<CartScreen> {
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    // ✅ FIX 2: Title ma overflow + maxLines
                     Expanded(
                       child: Text(
-                        item['title'],
+                        item.title,
                         overflow: TextOverflow.ellipsis,
                         maxLines: 2,
                         style: const TextStyle(
@@ -166,7 +252,7 @@ class _CartScreenState extends State<CartScreen> {
                 ),
                 const SizedBox(height: 6),
                 Text(
-                  item['subtitle'],
+                  item.subtitle,
                   overflow: TextOverflow.ellipsis,
                   maxLines: 1,
                   style: TextStyle(fontSize: 12, color: Colors.grey[500]),
@@ -175,43 +261,27 @@ class _CartScreenState extends State<CartScreen> {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    // Quantity selector
+                    // Quantity (dummy — fakt 1 j chhe)
                     Container(
                       height: 32,
+                      padding: const EdgeInsets.symmetric(horizontal: 12),
+                      alignment: Alignment.center,
                       decoration: BoxDecoration(
                         border: Border.all(color: const Color(0xFFE5E7EB)),
                         borderRadius: BorderRadius.circular(2),
                       ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          _buildQuantityBtn(
-                            icon: Icons.remove,
-                            onTap: () => _updateQuantity(index, -1),
-                          ),
-                          Container(
-                            width: 32,
-                            alignment: Alignment.center,
-                            child: Text(
-                              '${item['quantity']}',
-                              style: const TextStyle(
-                                fontSize: 13,
-                                fontWeight: FontWeight.w500,
-                              ),
-                            ),
-                          ),
-                          _buildQuantityBtn(
-                            icon: Icons.add,
-                            onTap: () => _updateQuantity(index, 1),
-                          ),
-                        ],
+                      child: const Text(
+                        'Qty: 1',
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w500,
+                        ),
                       ),
                     ),
                     const SizedBox(width: 8),
-                    // ✅ FIX 3: Price ne Expanded ma wrap karyu
                     Expanded(
                       child: Text(
-                        _formatPrice(item['price'] * item['quantity']),
+                        item.price,
                         textAlign: TextAlign.right,
                         overflow: TextOverflow.ellipsis,
                         maxLines: 1,
@@ -229,21 +299,6 @@ class _CartScreenState extends State<CartScreen> {
             ),
           ),
         ],
-      ),
-    );
-  }
-
-  Widget _buildQuantityBtn({
-    required IconData icon,
-    required VoidCallback onTap,
-  }) {
-    return InkWell(
-      onTap: onTap,
-      child: Container(
-        width: 32,
-        height: 32,
-        alignment: Alignment.center,
-        child: Icon(icon, size: 14, color: Colors.grey[700]),
       ),
     );
   }

@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:cutekaya/custom_scaffold.dart';
+import 'product.dart';
+import 'product_description.dart';
 
 class ShopScreen extends StatefulWidget {
   const ShopScreen({super.key});
@@ -16,6 +18,8 @@ class _ShopScreenState extends State<ShopScreen> {
       'price': '₹220.00',
       'image': 'assets/images/Hydra_Serum.png',
       'tag': 'NEW',
+      'description':
+          'This lightweight serum is formulated with hyaluronic acid to deeply hydrate and plump your skin, leaving it soft, smooth, and radiant.',
     },
     {
       'title': 'Vitamin C Serum',
@@ -23,6 +27,8 @@ class _ShopScreenState extends State<ShopScreen> {
       'price': '₹250.00',
       'image': 'assets/images/Vitamin_C.png',
       'tag': 'BEST SELLER',
+      'description':
+          'A powerful antioxidant serum that brightens dull skin, fades dark spots, and protects against environmental damage.',
     },
     {
       'title': 'Anti Dandruff Shampoo',
@@ -30,6 +36,8 @@ class _ShopScreenState extends State<ShopScreen> {
       'price': '₹380.00',
       'image': 'assets/images/Anti_Dandruff.png',
       'tag': 'VEGAN',
+      'description':
+          'A gentle botanical shampoo that helps eliminate dandruff while nourishing your scalp and leaving hair soft and healthy.',
     },
     {
       'title': 'Ubtan Facewash',
@@ -37,6 +45,8 @@ class _ShopScreenState extends State<ShopScreen> {
       'price': '₹180.00',
       'image': 'assets/images/Ubtan_Facewash.png',
       'tag': null,
+      'description':
+          'A traditional Ubtan facewash enriched with turmeric and saffron to cleanse, brighten, and refresh your skin naturally.',
     },
     {
       'title': 'Keratin Hair Mask',
@@ -44,6 +54,8 @@ class _ShopScreenState extends State<ShopScreen> {
       'price': '₹340.00',
       'image': 'assets/images/Hair_Mask.png',
       'tag': null,
+      'description':
+          'An intense keratin hair mask that repairs damage, smooths frizz, and restores shine for healthier-looking hair.',
     },
     {
       'title': 'Niacinamide Serum',
@@ -51,6 +63,8 @@ class _ShopScreenState extends State<ShopScreen> {
       'price': '₹200.00',
       'image': 'assets/images/Niacinamide.png',
       'tag': null,
+      'description':
+          'A niacinamide serum with caffeine and vitamin C that reduces dullness, controls oil, and evens out skin tone.',
     },
     {
       'title': 'Argan Hair Serum',
@@ -58,6 +72,8 @@ class _ShopScreenState extends State<ShopScreen> {
       'price': '₹200.00',
       'image': 'assets/images/hair_serum.png',
       'tag': null,
+      'description':
+          'A lightweight hair serum enriched with argan oil that nourishes, tames frizz, and adds a natural shine.',
     },
     {
       'title': 'Keratin Shampoo',
@@ -65,6 +81,8 @@ class _ShopScreenState extends State<ShopScreen> {
       'price': '₹200.00',
       'image': 'assets/images/Keratin_Shampoo.png',
       'tag': null,
+      'description':
+          'A strengthening keratin shampoo that smooths hair, reduces breakage, and leaves it soft and manageable.',
     },
     {
       'title': 'Skin Brightening Cream',
@@ -72,6 +90,8 @@ class _ShopScreenState extends State<ShopScreen> {
       'price': '₹200.00',
       'image': 'assets/images/Whitening_Cream.png',
       'tag': null,
+      'description':
+          'A brightening cream that fades dark spots and gives your skin a natural, healthy glow with regular use.',
     },
     {
       'title': 'Sun Protection Lotion',
@@ -79,13 +99,17 @@ class _ShopScreenState extends State<ShopScreen> {
       'price': '₹200.00',
       'image': 'assets/images/Sun_Cream.png',
       'tag': null,
+      'description':
+          'A broad-spectrum SPF 50+ sunscreen that protects your skin from harmful UVA and UVB rays without feeling greasy.',
     },
     {
       'title': 'Creamy Glow Facewash',
       'subtitle': 'Gentle Cleansing & Hydration',
       'price': '₹330.00',
-      'image': 'assets/images/ Glow_Facewash.png',
+      'image': 'assets/images/Glow_Facewash.png',
       'tag': null,
+      'description':
+          'A creamy facewash that gently cleanses while hydrating, leaving your skin fresh and glowing.',
     },
     {
       'title': 'Anti-Acne Facewash',
@@ -93,6 +117,8 @@ class _ShopScreenState extends State<ShopScreen> {
       'price': '₹200.00',
       'image': 'assets/images/Anti_Acne.png',
       'tag': null,
+      'description':
+          'An anti-acne facewash with tea tree and salicylic acid that fights pimples and keeps your skin clear.',
     },
     {
       'title': 'Onion Hair Oil',
@@ -100,6 +126,8 @@ class _ShopScreenState extends State<ShopScreen> {
       'price': '₹500.00',
       'image': 'assets/images/Onion_Oil.png',
       'tag': null,
+      'description':
+          'An onion hair oil that nourishes the scalp, strengthens roots, and promotes healthy hair growth.',
     },
     {
       'title': 'Spa Concept Shampoo',
@@ -107,13 +135,17 @@ class _ShopScreenState extends State<ShopScreen> {
       'price': '₹500.00',
       'image': 'assets/images/Spa_Concept.png',
       'tag': null,
+      'description':
+          'A spa-inspired shampoo that relaxes and revitalizes your hair with a luxurious, calming fragrance.',
     },
     {
-      'title': 'Harbal Facewash',
+      'title': 'Herbal Facewash',
       'subtitle': 'Soothing & Refreshing',
       'price': '₹400.00',
       'image': 'assets/images/Herbal_Facewash.png',
       'tag': null,
+      'description':
+          'A herbal facewash that soothes and refreshes your skin with natural botanical extracts.',
     },
     {
       'title': 'Body Lotion',
@@ -121,13 +153,15 @@ class _ShopScreenState extends State<ShopScreen> {
       'price': '₹400.00',
       'image': 'assets/images/lotion.png',
       'tag': null,
+      'description':
+          'A deeply moisturizing body lotion that nourishes dry skin and keeps it soft and supple all day.',
     },
   ];
 
   @override
   Widget build(BuildContext context) {
     return CustomScaffold(
-      currentIndex: 1, // SHOP ટેબ સક્રિય રહેશે
+      currentIndex: 1,
       body: SingleChildScrollView(
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -136,9 +170,7 @@ class _ShopScreenState extends State<ShopScreen> {
             children: [
               const SizedBox(height: 20),
 
-              // =========================================================
-              // 1. TITLE
-              // =========================================================
+              // ================= TITLE =================
               const Text(
                 'Discover Botanical Purity',
                 textAlign: TextAlign.center,
@@ -149,12 +181,9 @@ class _ShopScreenState extends State<ShopScreen> {
                   color: Color(0xFF1E222E),
                 ),
               ),
-
               const SizedBox(height: 18),
 
-              // =========================================================
-              // 2. SEARCH BAR
-              // =========================================================
+              // ================= SEARCH BAR =================
               Container(
                 height: 42,
                 decoration: BoxDecoration(
@@ -186,12 +215,9 @@ class _ShopScreenState extends State<ShopScreen> {
                   ],
                 ),
               ),
-
               const SizedBox(height: 24),
 
-              // =========================================================
-              // 3. 2-COLUMN PRODUCT GRID
-              // =========================================================
+              // ================= PRODUCT GRID =================
               GridView.builder(
                 shrinkWrap: true,
                 physics: const NeverScrollableScrollPhysics(),
@@ -200,17 +226,39 @@ class _ShopScreenState extends State<ShopScreen> {
                   crossAxisCount: 2,
                   crossAxisSpacing: 14,
                   mainAxisSpacing: 22,
-                  childAspectRatio:
-                      0.58, // કાર્ડની સાઈઝ સ્ક્રીન મુજબ પરફેક્ટ રાખવા
+                  childAspectRatio: 0.58,
                 ),
                 itemBuilder: (context, index) {
                   final item = _products[index];
-                  return _buildShopProductCard(
+
+                  // Map → Product
+                  final product = Product(
                     title: item['title']!,
                     subtitle: item['subtitle']!,
                     price: item['price']!,
-                    imagePath: item['image']!,
+                    image: item['image']!,
                     tag: item['tag'],
+                    description:
+                        item['description'] ?? 'No description available.',
+                  );
+
+                  return GestureDetector(
+                    onTap: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) =>
+                              ProductDescriptionScreen(product: product),
+                        ),
+                      );
+                    },
+                    child: _buildShopProductCard(
+                      title: item['title']!,
+                      subtitle: item['subtitle']!,
+                      price: item['price']!,
+                      imagePath: item['image']!,
+                      tag: item['tag'],
+                    ),
                   );
                 },
               ),
@@ -236,7 +284,6 @@ class _ShopScreenState extends State<ShopScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        // Product Image with Tag
         Stack(
           children: [
             AspectRatio(
@@ -285,10 +332,7 @@ class _ShopScreenState extends State<ShopScreen> {
               ),
           ],
         ),
-
         const SizedBox(height: 8),
-
-        // Title
         Text(
           title,
           maxLines: 1,
@@ -300,20 +344,14 @@ class _ShopScreenState extends State<ShopScreen> {
             color: Color(0xFF1E222E),
           ),
         ),
-
         const SizedBox(height: 2),
-
-        // Subtitle
         Text(
           subtitle,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
           style: const TextStyle(fontSize: 9.5, color: Color(0xFF8C8A96)),
         ),
-
         const SizedBox(height: 4),
-
-        // Price
         Text(
           price,
           style: const TextStyle(

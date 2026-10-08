@@ -9,9 +9,13 @@ class RegisterScreen extends StatefulWidget {
 }
 
 class _RegisterScreenState extends State<RegisterScreen> {
+  final _formKey = GlobalKey<FormState>();
+
   final TextEditingController _nameController = TextEditingController();
   final TextEditingController _emailController = TextEditingController();
   final TextEditingController _passwordController = TextEditingController();
+
+  bool _obscurePassword = true;
 
   @override
   void dispose() {
@@ -19,6 +23,59 @@ class _RegisterScreenState extends State<RegisterScreen> {
     _emailController.dispose();
     _passwordController.dispose();
     super.dispose();
+  }
+
+  // ==========================================
+  // ✅ VALIDATORS
+  // ==========================================
+  String? _validateName(String? value) {
+    if (value == null || value.trim().isEmpty) {
+      return 'Please enter your full name';
+    }
+    if (value.trim().length < 3) {
+      return 'Name must be at least 3 characters';
+    }
+    if (!RegExp(r'^[a-zA-Z\s]+$').hasMatch(value.trim())) {
+      return 'Name can only contain letters';
+    }
+    return null;
+  }
+
+  String? _validateEmail(String? value) {
+    if (value == null || value.trim().isEmpty) {
+      return 'Please enter your email';
+    }
+    final emailRegex = RegExp(r'^[\w\.\-]+@([\w\-]+\.)+[a-zA-Z]{2,}$');
+    if (!emailRegex.hasMatch(value.trim())) {
+      return 'Please enter a valid email address';
+    }
+    return null;
+  }
+
+  String? _validatePassword(String? value) {
+    if (value == null || value.isEmpty) {
+      return 'Please enter your password';
+    }
+    if (value.length < 6) {
+      return 'Password must be at least 6 characters';
+    }
+    if (!RegExp(r'[A-Za-z]').hasMatch(value)) {
+      return 'Password must contain at least one letter';
+    }
+    if (!RegExp(r'[0-9]').hasMatch(value)) {
+      return 'Password must contain at least one number';
+    }
+    return null;
+  }
+
+  void _submit() {
+    if (_formKey.currentState!.validate()) {
+      // ✅ All valid — navigate to Login
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(builder: (context) => const LoginScreen()),
+      );
+    }
   }
 
   @override
@@ -38,253 +95,324 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   MediaQuery.of(context).padding.bottom,
             ),
             child: IntrinsicHeight(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const SizedBox(height: 36),
+              child: Form(
+                key: _formKey,
+                autovalidateMode: AutovalidateMode.onUserInteraction,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const SizedBox(height: 36),
 
-                  // =========================================================
-                  // 1. TOP LOGO
-                  // =========================================================
-                  Center(
-                    child: Image.asset(
-                      'assets/images/logo.png',
-                      height: 95,
-                      fit: BoxFit.contain,
-                    ),
-                  ),
-
-                  const SizedBox(height: 50),
-
-                  // =========================================================
-                  // 2. INPUT FIELDS
-                  // =========================================================
-                  // FULL NAME FIELD
-                  const Text(
-                    'FULL NAME',
-                    style: TextStyle(
-                      fontSize: 10.5,
-                      fontWeight: FontWeight.w600,
-                      letterSpacing: 1.2,
-                      color: Color(0xFF4C4A57),
-                    ),
-                  ),
-                  TextField(
-                    controller: _nameController,
-                    style: const TextStyle(
-                      fontSize: 14,
-                      color: Color(0xFF1B233D),
-                    ),
-                    decoration: const InputDecoration(
-                      hintText: 'Krishna Sojitra',
-                      hintStyle: TextStyle(
-                        fontSize: 13.5,
-                        color: Color(0xFF9896A6),
-                      ),
-                      isDense: true,
-                      contentPadding: EdgeInsets.only(top: 8, bottom: 10),
-                      enabledBorder: UnderlineInputBorder(
-                        borderSide: BorderSide(
-                          color: Color(0xFF555464),
-                          width: 1.0,
-                        ),
-                      ),
-                      focusedBorder: UnderlineInputBorder(
-                        borderSide: BorderSide(
-                          color: Color(0xFF192038),
-                          width: 1.5,
-                        ),
+                    // =========================================================
+                    // 1. TOP LOGO
+                    // =========================================================
+                    Center(
+                      child: Image.asset(
+                        'assets/images/logo.png',
+                        height: 95,
+                        fit: BoxFit.contain,
+                        errorBuilder: (context, error, stackTrace) =>
+                            const Icon(
+                              Icons.spa,
+                              size: 60,
+                              color: Color(0xFF1B233D),
+                            ),
                       ),
                     ),
-                  ),
 
-                  const SizedBox(height: 28),
+                    const SizedBox(height: 50),
 
-                  // EMAIL ADDRESS FIELD
-                  const Text(
-                    'EMAIL ADDRESS',
-                    style: TextStyle(
-                      fontSize: 10.5,
-                      fontWeight: FontWeight.w600,
-                      letterSpacing: 1.2,
-                      color: Color(0xFF4C4A57),
-                    ),
-                  ),
-                  TextField(
-                    controller: _emailController,
-                    keyboardType: TextInputType.emailAddress,
-                    style: const TextStyle(
-                      fontSize: 14,
-                      color: Color(0xFF1B233D),
-                    ),
-                    decoration: const InputDecoration(
-                      hintText: 'ksojitra56@gmail.com',
-                      hintStyle: TextStyle(
-                        fontSize: 13.5,
-                        color: Color(0xFF9896A6),
-                      ),
-                      isDense: true,
-                      contentPadding: EdgeInsets.only(top: 8, bottom: 10),
-                      enabledBorder: UnderlineInputBorder(
-                        borderSide: BorderSide(
-                          color: Color(0xFF555464),
-                          width: 1.0,
-                        ),
-                      ),
-                      focusedBorder: UnderlineInputBorder(
-                        borderSide: BorderSide(
-                          color: Color(0xFF192038),
-                          width: 1.5,
-                        ),
+                    // =========================================================
+                    // 2. INPUT FIELDS
+                    // =========================================================
+
+                    // FULL NAME
+                    const Text(
+                      'FULL NAME',
+                      style: TextStyle(
+                        fontSize: 10.5,
+                        fontWeight: FontWeight.w600,
+                        letterSpacing: 1.2,
+                        color: Color(0xFF4C4A57),
                       ),
                     ),
-                  ),
-
-                  const SizedBox(height: 28),
-
-                  // PASSWORD FIELD
-                  const Text(
-                    'PASSWORD',
-                    style: TextStyle(
-                      fontSize: 10.5,
-                      fontWeight: FontWeight.w600,
-                      letterSpacing: 1.2,
-                      color: Color(0xFF4C4A57),
-                    ),
-                  ),
-                  TextField(
-                    controller: _passwordController,
-                    obscureText: true,
-                    style: const TextStyle(
-                      fontSize: 14,
-                      color: Color(0xFF1B233D),
-                    ),
-                    decoration: const InputDecoration(
-                      hintText: '••••••••',
-                      hintStyle: TextStyle(
+                    TextFormField(
+                      controller: _nameController,
+                      validator: _validateName,
+                      style: const TextStyle(
                         fontSize: 14,
-                        color: Color(0xFF9896A6),
+                        color: Color(0xFF1B233D),
                       ),
-                      isDense: true,
-                      contentPadding: EdgeInsets.only(top: 8, bottom: 10),
-                      enabledBorder: UnderlineInputBorder(
-                        borderSide: BorderSide(
-                          color: Color(0xFF555464),
-                          width: 1.0,
+                      decoration: const InputDecoration(
+                        hintText: 'Krishna Sojitra',
+                        hintStyle: TextStyle(
+                          fontSize: 13.5,
+                          color: Color(0xFF9896A6),
                         ),
-                      ),
-                      focusedBorder: UnderlineInputBorder(
-                        borderSide: BorderSide(
-                          color: Color(0xFF192038),
-                          width: 1.5,
+                        isDense: true,
+                        contentPadding: EdgeInsets.only(top: 8, bottom: 10),
+                        enabledBorder: UnderlineInputBorder(
+                          borderSide: BorderSide(
+                            color: Color(0xFF555464),
+                            width: 1.0,
+                          ),
+                        ),
+                        focusedBorder: UnderlineInputBorder(
+                          borderSide: BorderSide(
+                            color: Color(0xFF192038),
+                            width: 1.5,
+                          ),
+                        ),
+                        errorBorder: UnderlineInputBorder(
+                          borderSide: BorderSide(
+                            color: Color(0xFFD32F2F),
+                            width: 1.2,
+                          ),
+                        ),
+                        focusedErrorBorder: UnderlineInputBorder(
+                          borderSide: BorderSide(
+                            color: Color(0xFFD32F2F),
+                            width: 1.5,
+                          ),
+                        ),
+                        errorStyle: TextStyle(
+                          fontSize: 11,
+                          color: Color(0xFFD32F2F),
                         ),
                       ),
                     ),
-                  ),
 
-                  const SizedBox(height: 45),
+                    const SizedBox(height: 28),
 
-                  // =========================================================
-                  // 3. CREATE ACCOUNT BUTTON -> REDIRECTS TO LOGIN SCREEN
-                  // =========================================================
-                  SizedBox(
-                    width: double.infinity,
-                    height: 48,
-                    child: ElevatedButton(
-                      onPressed: () {
-                        // Create Account પર ક્લિક કરવાથી LoginScreen પર રીડાયરેક્ટ થશે
-                        Navigator.pushReplacement(
-                          context,
-                          MaterialPageRoute(
-                            builder: (context) => const LoginScreen(),
-                          ),
-                        );
-                      },
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFF181F34),
-                        foregroundColor: Colors.white,
-                        elevation: 0,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(6),
-                        ),
+                    // EMAIL
+                    const Text(
+                      'EMAIL ADDRESS',
+                      style: TextStyle(
+                        fontSize: 10.5,
+                        fontWeight: FontWeight.w600,
+                        letterSpacing: 1.2,
+                        color: Color(0xFF4C4A57),
                       ),
-                      child: const Text(
-                        'CREATE ACCOUNT',
-                        style: TextStyle(
-                          fontSize: 12.5,
-                          fontWeight: FontWeight.w600,
-                          letterSpacing: 1.5,
+                    ),
+                    TextFormField(
+                      controller: _emailController,
+                      keyboardType: TextInputType.emailAddress,
+                      validator: _validateEmail,
+                      style: const TextStyle(
+                        fontSize: 14,
+                        color: Color(0xFF1B233D),
+                      ),
+                      decoration: const InputDecoration(
+                        hintText: 'ksojitra56@gmail.com',
+                        hintStyle: TextStyle(
+                          fontSize: 13.5,
+                          color: Color(0xFF9896A6),
+                        ),
+                        isDense: true,
+                        contentPadding: EdgeInsets.only(top: 8, bottom: 10),
+                        enabledBorder: UnderlineInputBorder(
+                          borderSide: BorderSide(
+                            color: Color(0xFF555464),
+                            width: 1.0,
+                          ),
+                        ),
+                        focusedBorder: UnderlineInputBorder(
+                          borderSide: BorderSide(
+                            color: Color(0xFF192038),
+                            width: 1.5,
+                          ),
+                        ),
+                        errorBorder: UnderlineInputBorder(
+                          borderSide: BorderSide(
+                            color: Color(0xFFD32F2F),
+                            width: 1.2,
+                          ),
+                        ),
+                        focusedErrorBorder: UnderlineInputBorder(
+                          borderSide: BorderSide(
+                            color: Color(0xFFD32F2F),
+                            width: 1.5,
+                          ),
+                        ),
+                        errorStyle: TextStyle(
+                          fontSize: 11,
+                          color: Color(0xFFD32F2F),
                         ),
                       ),
                     ),
-                  ),
 
-                  const SizedBox(height: 26),
+                    const SizedBox(height: 28),
 
-                  // =========================================================
-                  // 4. LOGIN HERE LINK
-                  // =========================================================
-                  Center(
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        const Text(
-                          'Already have an account? ',
-                          style: TextStyle(
-                            fontSize: 11.5,
-                            color: Color(0xFF565463),
-                          ),
+                    // PASSWORD
+                    const Text(
+                      'PASSWORD',
+                      style: TextStyle(
+                        fontSize: 10.5,
+                        fontWeight: FontWeight.w600,
+                        letterSpacing: 1.2,
+                        color: Color(0xFF4C4A57),
+                      ),
+                    ),
+                    TextFormField(
+                      controller: _passwordController,
+                      obscureText: _obscurePassword,
+                      validator: _validatePassword,
+                      style: const TextStyle(
+                        fontSize: 14,
+                        color: Color(0xFF1B233D),
+                      ),
+                      decoration: InputDecoration(
+                        hintText: '••••••••',
+                        hintStyle: const TextStyle(
+                          fontSize: 14,
+                          color: Color(0xFF9896A6),
                         ),
-                        GestureDetector(
-                          onTap: () {
-                            Navigator.pushReplacement(
-                              context,
-                              MaterialPageRoute(
-                                builder: (context) => const LoginScreen(),
-                              ),
-                            );
+                        isDense: true,
+                        contentPadding: const EdgeInsets.only(
+                          top: 8,
+                          bottom: 10,
+                        ),
+                        suffixIcon: IconButton(
+                          icon: Icon(
+                            _obscurePassword
+                                ? Icons.visibility_off_outlined
+                                : Icons.visibility_outlined,
+                            color: const Color(0xFF908E9D),
+                            size: 18,
+                          ),
+                          onPressed: () {
+                            setState(() {
+                              _obscurePassword = !_obscurePassword;
+                            });
                           },
-                          child: const Text(
-                            'Login here',
+                        ),
+                        enabledBorder: const UnderlineInputBorder(
+                          borderSide: BorderSide(
+                            color: Color(0xFF555464),
+                            width: 1.0,
+                          ),
+                        ),
+                        focusedBorder: const UnderlineInputBorder(
+                          borderSide: BorderSide(
+                            color: Color(0xFF192038),
+                            width: 1.5,
+                          ),
+                        ),
+                        errorBorder: const UnderlineInputBorder(
+                          borderSide: BorderSide(
+                            color: Color(0xFFD32F2F),
+                            width: 1.2,
+                          ),
+                        ),
+                        focusedErrorBorder: const UnderlineInputBorder(
+                          borderSide: BorderSide(
+                            color: Color(0xFFD32F2F),
+                            width: 1.5,
+                          ),
+                        ),
+                        errorStyle: const TextStyle(
+                          fontSize: 11,
+                          color: Color(0xFFD32F2F),
+                        ),
+                      ),
+                    ),
+
+                    const SizedBox(height: 45),
+
+                    // =========================================================
+                    // 3. CREATE ACCOUNT BUTTON
+                    // =========================================================
+                    SizedBox(
+                      width: double.infinity,
+                      height: 48,
+                      child: ElevatedButton(
+                        onPressed: _submit,
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: const Color(0xFF181F34),
+                          foregroundColor: Colors.white,
+                          elevation: 0,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(6),
+                          ),
+                        ),
+                        child: const Text(
+                          'CREATE ACCOUNT',
+                          style: TextStyle(
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w600,
+                            letterSpacing: 1.5,
+                          ),
+                        ),
+                      ),
+                    ),
+
+                    const SizedBox(height: 26),
+
+                    // =========================================================
+                    // 4. LOGIN LINK
+                    // =========================================================
+                    Center(
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          const Text(
+                            'Already have an account? ',
                             style: TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.bold,
-                              color: Color(0xFF141A2D),
+                              fontSize: 11.5,
+                              color: Color(0xFF565463),
                             ),
                           ),
-                        ),
-                      ],
+                          GestureDetector(
+                            onTap: () {
+                              Navigator.pushReplacement(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (context) => const LoginScreen(),
+                                ),
+                              );
+                            },
+                            child: const Text(
+                              'Login here',
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.bold,
+                                color: Color(0xFF141A2D),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
-                  ),
 
-                  const Spacer(),
+                    const Spacer(),
 
-                  // =========================================================
-                  // 5. BOTTOM FEATURES
-                  // =========================================================
-                  Center(
-                    child: Column(
-                      children: [
-                        _buildFeatureRow(
-                          icon: Icons.eco_outlined,
-                          text: 'VEGAN & CRUELTY FREE',
-                        ),
-                        const SizedBox(height: 14),
-                        _buildFeatureRow(
-                          icon: Icons.spa_outlined,
-                          text: 'ETHICALLY SOURCED',
-                        ),
-                        const SizedBox(height: 14),
-                        _buildFeatureRow(
-                          icon: Icons.science_outlined,
-                          text: 'PARABEN FREE',
-                        ),
-                      ],
+                    // =========================================================
+                    // 5. BOTTOM FEATURES
+                    // =========================================================
+                    Center(
+                      child: Column(
+                        children: [
+                          _buildFeatureRow(
+                            icon: Icons.eco_outlined,
+                            text: 'VEGAN & CRUELTY FREE',
+                          ),
+                          const SizedBox(height: 14),
+                          _buildFeatureRow(
+                            icon: Icons.spa_outlined,
+                            text: 'ETHICALLY SOURCED',
+                          ),
+                          const SizedBox(height: 14),
+                          _buildFeatureRow(
+                            icon: Icons.science_outlined,
+                            text: 'PARABEN FREE',
+                          ),
+                        ],
+                      ),
                     ),
-                  ),
 
-                  const SizedBox(height: 28),
-                ],
+                    const SizedBox(height: 28),
+                  ],
+                ),
               ),
             ),
           ),
