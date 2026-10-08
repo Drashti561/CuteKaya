@@ -71,13 +71,13 @@ class OnboardingScreen2 extends StatelessWidget {
                     children: [
                       // TITLE
                       const Text(
-                        'Welcome to Flocare',
+                        'Welcome to Flocare & Cutekaya',
                         textAlign: TextAlign.center,
                         style: TextStyle(
                           fontFamily: 'Georgia',
                           fontSize: 25,
                           height: 1.25,
-                          fontWeight: FontWeight.w600,
+                          fontWeight: FontWeight.w400,
                           color: Color(0xFF14151F),
                         ),
                       ),
