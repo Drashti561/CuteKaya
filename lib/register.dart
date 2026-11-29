@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'login.dart';
+import 'package:cutekaya/services/register_api.dart';
 
 class RegisterScreen extends StatefulWidget {
   const RegisterScreen({super.key});
@@ -12,10 +13,13 @@ class _RegisterScreenState extends State<RegisterScreen> {
   final _formKey = GlobalKey<FormState>();
 
   final TextEditingController _nameController = TextEditingController();
+
   final TextEditingController _emailController = TextEditingController();
+
   final TextEditingController _passwordController = TextEditingController();
 
   bool _obscurePassword = true;
+  bool _isLoading = false;
 
   @override
   void dispose() {
@@ -25,19 +29,21 @@ class _RegisterScreenState extends State<RegisterScreen> {
     super.dispose();
   }
 
-  // ==========================================
-  // ✅ VALIDATORS
-  // ==========================================
+  // ================= VALIDATION =================
+
   String? _validateName(String? value) {
     if (value == null || value.trim().isEmpty) {
       return 'Please enter your full name';
     }
+
     if (value.trim().length < 3) {
       return 'Name must be at least 3 characters';
     }
+
     if (!RegExp(r'^[a-zA-Z\s]+$').hasMatch(value.trim())) {
       return 'Name can only contain letters';
     }
+
     return null;
   }
 
@@ -45,10 +51,13 @@ class _RegisterScreenState extends State<RegisterScreen> {
     if (value == null || value.trim().isEmpty) {
       return 'Please enter your email';
     }
+
     final emailRegex = RegExp(r'^[\w\.\-]+@([\w\-]+\.)+[a-zA-Z]{2,}$');
+
     if (!emailRegex.hasMatch(value.trim())) {
       return 'Please enter a valid email address';
     }
+
     return null;
   }
 
@@ -56,27 +65,74 @@ class _RegisterScreenState extends State<RegisterScreen> {
     if (value == null || value.isEmpty) {
       return 'Please enter your password';
     }
+
     if (value.length < 6) {
       return 'Password must be at least 6 characters';
     }
+
     if (!RegExp(r'[A-Za-z]').hasMatch(value)) {
       return 'Password must contain at least one letter';
     }
+
     if (!RegExp(r'[0-9]').hasMatch(value)) {
       return 'Password must contain at least one number';
     }
+
     return null;
   }
 
-  void _submit() {
-    if (_formKey.currentState!.validate()) {
-      // ✅ All valid — navigate to Login
+  // ================= REGISTER API =================
+
+  Future<void> _submit() async {
+    if (!_formKey.currentState!.validate()) {
+      return;
+    }
+
+    setState(() {
+      _isLoading = true;
+    });
+
+    try {
+      final result = await RegisterApi.registerUser(
+        fullName: _nameController.text.trim(),
+        email: _emailController.text.trim(),
+        password: _passwordController.text,
+      );
+
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            result['message']?.toString() ?? 'Registration successful',
+          ),
+          backgroundColor: Colors.green,
+        ),
+      );
+
       Navigator.pushReplacement(
         context,
         MaterialPageRoute(builder: (context) => const LoginScreen()),
       );
+    } catch (e) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(e.toString().replaceFirst('Exception: ', '')),
+          backgroundColor: Colors.red,
+        ),
+      );
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+        });
+      }
     }
   }
+
+  // ================= BUILD =================
 
   @override
   Widget build(BuildContext context) {
@@ -103,9 +159,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   children: [
                     const SizedBox(height: 36),
 
-                    // =========================================================
-                    // 1. TOP LOGO
-                    // =========================================================
+                    // LOGO
                     Center(
                       child: Image.asset(
                         'assets/images/logo.png',
@@ -122,10 +176,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
                     const SizedBox(height: 50),
 
-                    // =========================================================
-                    // 2. INPUT FIELDS
-                    // =========================================================
-
                     // FULL NAME
                     const Text(
                       'FULL NAME',
@@ -136,6 +186,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         color: Color(0xFF4C4A57),
                       ),
                     ),
+
                     TextFormField(
                       controller: _nameController,
                       validator: _validateName,
@@ -194,6 +245,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         color: Color(0xFF4C4A57),
                       ),
                     ),
+
                     TextFormField(
                       controller: _emailController,
                       keyboardType: TextInputType.emailAddress,
@@ -253,6 +305,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         color: Color(0xFF4C4A57),
                       ),
                     ),
+
                     TextFormField(
                       controller: _passwordController,
                       obscureText: _obscurePassword,
@@ -319,38 +372,44 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
                     const SizedBox(height: 45),
 
-                    // =========================================================
-                    // 3. CREATE ACCOUNT BUTTON
-                    // =========================================================
+                    // CREATE ACCOUNT BUTTON
                     SizedBox(
                       width: double.infinity,
                       height: 48,
                       child: ElevatedButton(
-                        onPressed: _submit,
+                        onPressed: _isLoading ? null : _submit,
                         style: ElevatedButton.styleFrom(
                           backgroundColor: const Color(0xFF181F34),
                           foregroundColor: Colors.white,
+                          disabledBackgroundColor: const Color(0xFF181F34),
                           elevation: 0,
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(6),
                           ),
                         ),
-                        child: const Text(
-                          'CREATE ACCOUNT',
-                          style: TextStyle(
-                            fontSize: 12.5,
-                            fontWeight: FontWeight.w600,
-                            letterSpacing: 1.5,
-                          ),
-                        ),
+                        child: _isLoading
+                            ? const SizedBox(
+                                height: 20,
+                                width: 20,
+                                child: CircularProgressIndicator(
+                                  color: Colors.white,
+                                  strokeWidth: 2,
+                                ),
+                              )
+                            : const Text(
+                                'CREATE ACCOUNT',
+                                style: TextStyle(
+                                  fontSize: 12.5,
+                                  fontWeight: FontWeight.w600,
+                                  letterSpacing: 1.5,
+                                ),
+                              ),
                       ),
                     ),
 
                     const SizedBox(height: 26),
 
-                    // =========================================================
-                    // 4. LOGIN LINK
-                    // =========================================================
+                    // LOGIN LINK
                     Center(
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.center,
@@ -386,9 +445,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
                     const Spacer(),
 
-                    // =========================================================
-                    // 5. BOTTOM FEATURES
-                    // =========================================================
+                    // FEATURES
                     Center(
                       child: Column(
                         children: [
@@ -420,6 +477,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
       ),
     );
   }
+
+  // ================= FEATURES =================
 
   Widget _buildFeatureRow({required IconData icon, required String text}) {
     return Row(

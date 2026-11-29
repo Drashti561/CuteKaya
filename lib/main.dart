@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'onboarding_screen1.dart';
+import 'Screens/onboarding_screen1.dart';
 
 void main() {
   runApp(const CuteKaya());
@@ -26,7 +26,6 @@ class CuteKaya extends StatelessWidget {
   }
 }
 
-// Temporary Home Screen
 // You can replace this later with your actual Home Page.
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});

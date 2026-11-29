@@ -1,5 +1,9 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
-import 'product.dart';
+import 'package:http/http.dart' as http;
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:cutekaya/product.dart';
 
 class WriteReviewScreen extends StatefulWidget {
   final Product? product;
@@ -12,18 +16,123 @@ class WriteReviewScreen extends StatefulWidget {
 
 class _WriteReviewScreenState extends State<WriteReviewScreen> {
   int _rating = 0;
+
   final TextEditingController _reviewController = TextEditingController();
+
   final TextEditingController _titleController = TextEditingController();
 
-  Color get _darkNavy => const Color(0xFF131D31);
-  Color get _textGrey => const Color(0xFF6B7280);
-  Color get _borderColor => const Color(0xFFE5E7EB);
+  final Color _darkNavy = const Color(0xFF131D31);
+  final Color _textGrey = const Color(0xFF6B7280);
+  final Color _borderColor = const Color(0xFFE5E7EB);
+
+  bool _isSubmitting = false;
+
+  static const String apiUrl =
+      'http://10.223.145.201/cashfree_api/submit_review.php';
 
   @override
   void dispose() {
     _reviewController.dispose();
     _titleController.dispose();
     super.dispose();
+  }
+
+  Future<void> _submitReview() async {
+    if (_rating == 0) {
+      _showMessage('Please select a rating');
+      return;
+    }
+
+    if (_titleController.text.trim().isEmpty) {
+      _showMessage('Please enter review title');
+      return;
+    }
+
+    if (_reviewController.text.trim().isEmpty) {
+      _showMessage('Please write your review');
+      return;
+    }
+
+    if (widget.product == null) {
+      _showMessage('No product selected');
+      return;
+    }
+
+    setState(() {
+      _isSubmitting = true;
+    });
+
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final userId = prefs.getInt('user_id');
+
+      if (userId == null) {
+        _showMessage('Please login again');
+        return;
+      }
+
+      final response = await http.post(
+        Uri.parse(apiUrl),
+        headers: {'Content-Type': 'application/json'},
+        body: jsonEncode({
+          'user_id': userId,
+          'product_id': widget.product!.productId,
+          'rating': _rating,
+          'title': _titleController.text.trim(),
+          'comment': _reviewController.text.trim(),
+        }),
+      );
+
+      final data = jsonDecode(response.body);
+
+      if (!mounted) return;
+
+      if (response.statusCode == 200 && data['success'] == true) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Thank you for your review!')),
+        );
+
+        Navigator.pop(context, true);
+      } else {
+        _showMessage(data['message'] ?? 'Review submission failed');
+      }
+    } catch (e) {
+      _showMessage('Something went wrong. Please try again.');
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isSubmitting = false;
+        });
+      }
+    }
+  }
+
+  void _showMessage(String message) {
+    if (!mounted) return;
+
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  Widget _buildProductImage(String image) {
+    if (image.startsWith('http://') || image.startsWith('https://')) {
+      return Image.network(
+        image,
+        fit: BoxFit.cover,
+        errorBuilder: (context, error, stackTrace) {
+          return Icon(Icons.image_outlined, color: _textGrey, size: 22);
+        },
+      );
+    }
+
+    return Image.asset(
+      image,
+      fit: BoxFit.cover,
+      errorBuilder: (context, error, stackTrace) {
+        return Icon(Icons.image_outlined, color: _textGrey, size: 22);
+      },
+    );
   }
 
   @override
@@ -53,7 +162,7 @@ class _WriteReviewScreenState extends State<WriteReviewScreen> {
       body: SafeArea(
         child: SingleChildScrollView(
           child: Padding(
-            padding: const EdgeInsets.all(20.0),
+            padding: const EdgeInsets.all(20),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -75,15 +184,7 @@ class _WriteReviewScreenState extends State<WriteReviewScreen> {
                             color: Colors.white,
                           ),
                           clipBehavior: Clip.antiAlias,
-                          child: Image.asset(
-                            widget.product!.image,
-                            fit: BoxFit.cover,
-                            errorBuilder: (context, error, stackTrace) => Icon(
-                              Icons.image_outlined,
-                              color: _textGrey,
-                              size: 22,
-                            ),
-                          ),
+                          child: _buildProductImage(widget.product!.image),
                         ),
                         const SizedBox(width: 14),
                         Expanded(
@@ -137,16 +238,22 @@ class _WriteReviewScreenState extends State<WriteReviewScreen> {
                   'YOUR RATING',
                   style: TextStyle(
                     fontSize: 11,
-                    letterSpacing: 2.0,
+                    letterSpacing: 2,
                     fontWeight: FontWeight.w700,
                     color: Color(0xFF9E9DAA),
                   ),
                 ),
+
                 const SizedBox(height: 12),
+
                 Row(
                   children: List.generate(5, (index) {
                     return GestureDetector(
-                      onTap: () => setState(() => _rating = index + 1),
+                      onTap: () {
+                        setState(() {
+                          _rating = index + 1;
+                        });
+                      },
                       child: Padding(
                         padding: const EdgeInsets.only(right: 8),
                         child: Icon(
@@ -163,17 +270,19 @@ class _WriteReviewScreenState extends State<WriteReviewScreen> {
 
                 const SizedBox(height: 28),
 
-                // TITLE
+                // REVIEW TITLE
                 const Text(
                   'REVIEW TITLE',
                   style: TextStyle(
                     fontSize: 11,
-                    letterSpacing: 2.0,
+                    letterSpacing: 2,
                     fontWeight: FontWeight.w700,
                     color: Color(0xFF9E9DAA),
                   ),
                 ),
+
                 const SizedBox(height: 12),
+
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 16),
                   decoration: BoxDecoration(
@@ -200,12 +309,14 @@ class _WriteReviewScreenState extends State<WriteReviewScreen> {
                   'YOUR REVIEW',
                   style: TextStyle(
                     fontSize: 11,
-                    letterSpacing: 2.0,
+                    letterSpacing: 2,
                     fontWeight: FontWeight.w700,
                     color: Color(0xFF9E9DAA),
                   ),
                 ),
+
                 const SizedBox(height: 12),
+
                 Container(
                   padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
@@ -227,56 +338,41 @@ class _WriteReviewScreenState extends State<WriteReviewScreen> {
 
                 const SizedBox(height: 32),
 
-                // SUBMIT
+                // SUBMIT BUTTON
                 SizedBox(
                   width: double.infinity,
                   height: 55,
                   child: ElevatedButton(
-                    onPressed: () {
-                      if (_rating == 0) {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(
-                            content: Text('Please select a rating'),
-                            duration: Duration(seconds: 1),
-                          ),
-                        );
-                        return;
-                      }
-                      if (_reviewController.text.trim().isEmpty) {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(
-                            content: Text('Please write your review'),
-                            duration: Duration(seconds: 1),
-                          ),
-                        );
-                        return;
-                      }
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                          content: Text('Thank you for your review!'),
-                          duration: Duration(seconds: 2),
-                        ),
-                      );
-                      Navigator.pop(context);
-                    },
+                    onPressed: _isSubmitting ? null : _submitReview,
                     style: ElevatedButton.styleFrom(
                       backgroundColor: _darkNavy,
+                      disabledBackgroundColor: Colors.grey,
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(4),
                       ),
                       elevation: 0,
                     ),
-                    child: const Text(
-                      'SUBMIT REVIEW',
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 13,
-                        letterSpacing: 1.5,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
+                    child: _isSubmitting
+                        ? const SizedBox(
+                            width: 22,
+                            height: 22,
+                            child: CircularProgressIndicator(
+                              color: Colors.white,
+                              strokeWidth: 2,
+                            ),
+                          )
+                        : const Text(
+                            'SUBMIT REVIEW',
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontSize: 13,
+                              letterSpacing: 1.5,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
                   ),
                 ),
+
                 const SizedBox(height: 12),
 
                 Center(

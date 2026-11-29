@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'write_review_screen.dart';
+import '../Screens/write_review_screen.dart';
 
 class ReviewsScreen extends StatefulWidget {
   const ReviewsScreen({super.key});

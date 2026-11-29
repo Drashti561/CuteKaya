@@ -1,13 +1,50 @@
 import 'package:flutter/material.dart';
 import 'package:cutekaya/custom_scaffold.dart';
 import 'package:cutekaya/shop.dart';
-import 'package:cutekaya/collections_screen.dart';
+import 'package:cutekaya/Screens/collections_screen.dart';
 import 'package:cutekaya/product.dart';
 import 'package:cutekaya/product_description.dart';
-import 'package:cutekaya/category_products_screen.dart';
+import 'package:cutekaya/Screens/category_products_screen.dart';
+import 'package:cutekaya/services/product_api.dart';
 
-class HomeScreen extends StatelessWidget {
+class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
+
+  @override
+  State<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends State<HomeScreen> {
+  List<Product> products = [];
+  bool isLoading = true;
+  String errorMessage = '';
+
+  @override
+  void initState() {
+    super.initState();
+    loadProducts();
+  }
+
+  Future<void> loadProducts() async {
+    try {
+      final result = await ProductApi.getProducts();
+
+      if (!mounted) return;
+
+      setState(() {
+        products = result;
+        isLoading = false;
+        errorMessage = '';
+      });
+    } catch (e) {
+      if (!mounted) return;
+
+      setState(() {
+        isLoading = false;
+        errorMessage = 'Products load thai shakya nathi';
+      });
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -19,9 +56,7 @@ class HomeScreen extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // =========================================================
             // 1. HERO BANNER
-            // =========================================================
             Stack(
               children: [
                 SizedBox(
@@ -95,7 +130,6 @@ class HomeScreen extends StatelessWidget {
                           ),
                         ),
                         const SizedBox(height: 22),
-
                         ElevatedButton(
                           onPressed: () {
                             Navigator.push(
@@ -135,9 +169,7 @@ class HomeScreen extends StatelessWidget {
 
             const SizedBox(height: 32),
 
-            // =========================================================
             // 2. BROWSE CATEGORIES
-            // =========================================================
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 20),
               child: Row(
@@ -176,6 +208,7 @@ class HomeScreen extends StatelessWidget {
                 ],
               ),
             ),
+
             const SizedBox(height: 16),
 
             SizedBox(
@@ -208,9 +241,7 @@ class HomeScreen extends StatelessWidget {
 
             const SizedBox(height: 40),
 
-            // =========================================================
             // 3. JUST ARRIVED
-            // =========================================================
             Container(
               margin: const EdgeInsets.symmetric(horizontal: 20),
               height: 170,
@@ -321,7 +352,6 @@ class HomeScreen extends StatelessWidget {
                     ],
                   ),
                   const SizedBox(height: 18),
-
                   OutlinedButton(
                     onPressed: () {
                       Navigator.push(
@@ -360,9 +390,7 @@ class HomeScreen extends StatelessWidget {
 
             const SizedBox(height: 48),
 
-            // =========================================================
-            // 4. SHOP THE BEST
-            // =========================================================
+            // 4. SHOP THE BEST - DATABASE PRODUCTS
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 20),
               child: Column(
@@ -390,45 +418,55 @@ class HomeScreen extends StatelessWidget {
                   ),
                   const SizedBox(height: 24),
 
-                  GridView.count(
-                    crossAxisCount: 2,
-                    shrinkWrap: true,
-                    physics: const NeverScrollableScrollPhysics(),
-                    crossAxisSpacing: 14,
-                    mainAxisSpacing: 20,
-                    childAspectRatio: 0.54,
-                    children: [
-                      _buildProductCard(
-                        context: context,
-                        title: 'Smooth & Shine Hair Serum',
-                        category: 'HAIR OIL & SERUMS',
-                        price: '₹220.00',
-                        imagePath: 'assets/images/hair_serum.png',
-                        hasSale: true,
-                      ),
-                      _buildProductCard(
-                        context: context,
-                        title: 'Anti-Dandruff Scalp Shampoo',
-                        category: 'DRY & ITCHY SCALP',
-                        price: '₹280.00',
-                        imagePath: 'assets/images/Anti_Dandruff.png',
-                      ),
-                      _buildProductCard(
-                        context: context,
-                        title: 'Whitening Body Lotion',
-                        category: 'GRAPE SEED OIL',
-                        price: '₹340.00',
-                        imagePath: 'assets/images/Whitening_Cream.png',
-                      ),
-                      _buildProductCard(
-                        context: context,
-                        title: 'Skin Rejuvenating Face Wash',
-                        category: 'GLYCOLIC & SALICYLIC',
-                        price: '₹290.00',
-                        imagePath: 'assets/images/Skin_Rejuvenating.png',
-                      ),
-                    ],
-                  ),
+                  // LOADING
+                  if (isLoading)
+                    const Padding(
+                      padding: EdgeInsets.all(30),
+                      child: CircularProgressIndicator(),
+                    )
+                  // ERROR
+                  else if (errorMessage.isNotEmpty)
+                    Column(
+                      children: [
+                        Text(
+                          errorMessage,
+                          style: const TextStyle(color: Colors.grey),
+                        ),
+                        const SizedBox(height: 10),
+                        ElevatedButton(
+                          onPressed: loadProducts,
+                          child: const Text('Retry'),
+                        ),
+                      ],
+                    )
+                  // NO PRODUCTS
+                  else if (products.isEmpty)
+                    const Padding(
+                      padding: EdgeInsets.all(25),
+                      child: Text('No products available'),
+                    )
+                  // DATABASE PRODUCT GRID
+                  else
+                    GridView.builder(
+                      itemCount: products.length,
+                      shrinkWrap: true,
+                      physics: const NeverScrollableScrollPhysics(),
+                      gridDelegate:
+                          const SliverGridDelegateWithFixedCrossAxisCount(
+                            crossAxisCount: 2,
+                            crossAxisSpacing: 14,
+                            mainAxisSpacing: 20,
+                            childAspectRatio: 0.54,
+                          ),
+                      itemBuilder: (context, index) {
+                        final product = products[index];
+
+                        return _buildProductCard(
+                          context: context,
+                          product: product,
+                        );
+                      },
+                    ),
                 ],
               ),
             ),
@@ -440,9 +478,7 @@ class HomeScreen extends StatelessWidget {
     );
   }
 
-  // =========================================================
-  // CATEGORY CARD — click → category products page
-  // =========================================================
+  // CATEGORY CARD
   Widget _buildSplitCategoryCard({
     required BuildContext context,
     required String title,
@@ -517,29 +553,13 @@ class HomeScreen extends StatelessWidget {
     );
   }
 
-  // =========================================================
-  // PRODUCT CARD
-  // =========================================================
+  // DATABASE PRODUCT CARD
   Widget _buildProductCard({
     required BuildContext context,
-    required String title,
-    required String category,
-    required String price,
-    required String imagePath,
-    bool hasSale = false,
+    required Product product,
   }) {
     return GestureDetector(
       onTap: () {
-        final product = Product(
-          image: imagePath,
-          title: title,
-          subtitle: category,
-          price: price,
-          description:
-              'Experience the finest botanical formula crafted to nourish and transform your skin naturally.',
-          tag: hasSale ? 'SALE' : null,
-        );
-
         Navigator.push(
           context,
           MaterialPageRoute(
@@ -551,60 +571,25 @@ class HomeScreen extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Stack(
-            children: [
-              AspectRatio(
-                aspectRatio: 1.0,
-                child: Container(
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFF7F8FC),
-                    borderRadius: BorderRadius.circular(4),
-                  ),
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(4),
-                    child: Padding(
-                      padding: const EdgeInsets.all(8),
-                      child: Image.asset(
-                        imagePath,
-                        fit: BoxFit.contain,
-                        errorBuilder: (context, error, stackTrace) => Center(
-                          child: Icon(
-                            Icons.image_not_supported_outlined,
-                            color: Colors.grey.shade400,
-                            size: 32,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
+          AspectRatio(
+            aspectRatio: 1,
+            child: Container(
+              decoration: BoxDecoration(
+                color: const Color(0xFFF7F8FC),
+                borderRadius: BorderRadius.circular(4),
+              ),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(4),
+                child: Padding(
+                  padding: const EdgeInsets.all(8),
+                  child: _buildProductImage(product.image),
                 ),
               ),
-              if (hasSale)
-                Positioned(
-                  top: 8,
-                  left: 8,
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 6,
-                      vertical: 3,
-                    ),
-                    color: const Color(0xFF151824),
-                    child: const Text(
-                      'SALE',
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 8.5,
-                        fontWeight: FontWeight.bold,
-                        letterSpacing: 1.0,
-                      ),
-                    ),
-                  ),
-                ),
-            ],
+            ),
           ),
           const SizedBox(height: 8),
           Text(
-            title,
+            product.title,
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
             style: const TextStyle(
@@ -616,7 +601,7 @@ class HomeScreen extends StatelessWidget {
           ),
           const SizedBox(height: 3),
           Text(
-            category,
+            product.subtitle,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: const TextStyle(
@@ -627,7 +612,7 @@ class HomeScreen extends StatelessWidget {
           ),
           const SizedBox(height: 4),
           Text(
-            price,
+            product.price,
             style: const TextStyle(
               fontSize: 12,
               fontWeight: FontWeight.bold,
@@ -635,6 +620,31 @@ class HomeScreen extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+
+  // PRODUCT IMAGE - ASSET OR URL
+  Widget _buildProductImage(String image) {
+    if (image.startsWith('http://') || image.startsWith('https://')) {
+      return Image.network(
+        image,
+        fit: BoxFit.contain,
+        errorBuilder: (context, error, stackTrace) => const Icon(
+          Icons.image_not_supported_outlined,
+          color: Colors.grey,
+          size: 32,
+        ),
+      );
+    }
+
+    return Image.asset(
+      image,
+      fit: BoxFit.contain,
+      errorBuilder: (context, error, stackTrace) => const Icon(
+        Icons.image_not_supported_outlined,
+        color: Colors.grey,
+        size: 32,
       ),
     );
   }

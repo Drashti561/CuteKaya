@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
 import 'register.dart';
 import 'home.dart';
 import 'forgot_password.dart';
+import 'services/login_api.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -17,6 +20,7 @@ class _LoginScreenState extends State<LoginScreen> {
   final TextEditingController _passwordController = TextEditingController();
 
   bool _obscurePassword = true;
+  bool _isLoading = false;
 
   @override
   void dispose() {
@@ -25,17 +29,17 @@ class _LoginScreenState extends State<LoginScreen> {
     super.dispose();
   }
 
-  // ==========================================
-  // ✅ VALIDATORS
-  // ==========================================
   String? _validateEmail(String? value) {
     if (value == null || value.trim().isEmpty) {
       return 'Please enter your email';
     }
+
     final emailRegex = RegExp(r'^[\w\.\-]+@([\w\-]+\.)+[a-zA-Z]{2,}$');
+
     if (!emailRegex.hasMatch(value.trim())) {
       return 'Please enter a valid email address';
     }
+
     return null;
   }
 
@@ -43,19 +47,130 @@ class _LoginScreenState extends State<LoginScreen> {
     if (value == null || value.isEmpty) {
       return 'Please enter your password';
     }
+
     if (value.length < 6) {
       return 'Password must be at least 6 characters';
     }
+
     return null;
   }
 
-  void _submit() {
-    if (_formKey.currentState!.validate()) {
-      // ✅ All valid — navigate to Home
-      Navigator.pushReplacement(
-        context,
-        MaterialPageRoute(builder: (context) => const HomeScreen()),
+  // USER ID RESPONSE MATHI FIND KARVA
+  int? _getUserId(Map<String, dynamic> result) {
+    int? parseId(dynamic value) {
+      if (value == null) return null;
+      return int.tryParse(value.toString());
+    }
+
+    int? userId = parseId(result['user_id']);
+
+    userId ??= parseId(result['id']);
+
+    final user = result['user'];
+
+    if (user is Map) {
+      userId ??= parseId(user['user_id']);
+      userId ??= parseId(user['id']);
+    }
+
+    final data = result['data'];
+
+    if (data is Map) {
+      userId ??= parseId(data['user_id']);
+      userId ??= parseId(data['id']);
+
+      final nestedUser = data['user'];
+
+      if (nestedUser is Map) {
+        userId ??= parseId(nestedUser['user_id']);
+        userId ??= parseId(nestedUser['id']);
+      }
+    }
+
+    if (userId != null && userId > 0) {
+      return userId;
+    }
+
+    return null;
+  }
+
+  Future<void> _submit() async {
+    if (!_formKey.currentState!.validate()) return;
+
+    setState(() {
+      _isLoading = true;
+    });
+
+    try {
+      final result = await LoginApi.login(
+        email: _emailController.text.trim(),
+        password: _passwordController.text,
       );
+
+      debugPrint('LOGIN API RESPONSE: $result');
+
+      if (!mounted) return;
+
+      if (result['success'] == true) {
+        final userId = _getUserId(result);
+
+        if (userId == null) {
+          setState(() {
+            _isLoading = false;
+          });
+
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('User ID not received from server')),
+          );
+
+          return;
+        }
+
+        final prefs = await SharedPreferences.getInstance();
+
+        // USER ID SAVE
+        await prefs.setInt('user_id', userId);
+        await prefs.setInt('id', userId);
+
+        debugPrint('USER ID SAVED: $userId');
+
+        if (!mounted) return;
+
+        setState(() {
+          _isLoading = false;
+        });
+
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(const SnackBar(content: Text('Login successful')));
+
+        Navigator.pushReplacement(
+          context,
+          MaterialPageRoute(builder: (context) => const HomeScreen()),
+        );
+      } else {
+        setState(() {
+          _isLoading = false;
+        });
+
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(result['message'] ?? 'Invalid email or password'),
+          ),
+        );
+      }
+    } catch (e) {
+      if (!mounted) return;
+
+      setState(() {
+        _isLoading = false;
+      });
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Login failed. Please try again.')),
+      );
+
+      debugPrint('Login error: $e');
     }
   }
 
@@ -84,9 +199,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   children: [
                     const SizedBox(height: 40),
 
-                    // =========================================================
-                    // 1. TOP LOGO
-                    // =========================================================
+                    // TOP LOGO
                     Center(
                       child: Image.asset(
                         'assets/images/logo.png',
@@ -103,10 +216,6 @@ class _LoginScreenState extends State<LoginScreen> {
 
                     const SizedBox(height: 55),
 
-                    // =========================================================
-                    // 2. INPUT FIELDS
-                    // =========================================================
-
                     // EMAIL
                     const Text(
                       'EMAIL ADDRESS',
@@ -117,6 +226,7 @@ class _LoginScreenState extends State<LoginScreen> {
                         color: Color(0xFF4C4A57),
                       ),
                     ),
+
                     TextFormField(
                       controller: _emailController,
                       keyboardType: TextInputType.emailAddress,
@@ -176,6 +286,7 @@ class _LoginScreenState extends State<LoginScreen> {
                         color: Color(0xFF4C4A57),
                       ),
                     ),
+
                     TextFormField(
                       controller: _passwordController,
                       obscureText: _obscurePassword,
@@ -242,14 +353,12 @@ class _LoginScreenState extends State<LoginScreen> {
 
                     const SizedBox(height: 45),
 
-                    // =========================================================
-                    // 3. LOGIN BUTTON
-                    // =========================================================
+                    // LOGIN BUTTON
                     SizedBox(
                       width: double.infinity,
                       height: 48,
                       child: ElevatedButton(
-                        onPressed: _submit,
+                        onPressed: _isLoading ? null : _submit,
                         style: ElevatedButton.styleFrom(
                           backgroundColor: const Color(0xFF181F34),
                           foregroundColor: Colors.white,
@@ -258,22 +367,29 @@ class _LoginScreenState extends State<LoginScreen> {
                             borderRadius: BorderRadius.circular(6),
                           ),
                         ),
-                        child: const Text(
-                          'LOGIN',
-                          style: TextStyle(
-                            fontSize: 12.5,
-                            fontWeight: FontWeight.w600,
-                            letterSpacing: 1.5,
-                          ),
-                        ),
+                        child: _isLoading
+                            ? const SizedBox(
+                                height: 20,
+                                width: 20,
+                                child: CircularProgressIndicator(
+                                  color: Colors.white,
+                                  strokeWidth: 2,
+                                ),
+                              )
+                            : const Text(
+                                'LOGIN',
+                                style: TextStyle(
+                                  fontSize: 12.5,
+                                  fontWeight: FontWeight.w600,
+                                  letterSpacing: 1.5,
+                                ),
+                              ),
                       ),
                     ),
 
                     const SizedBox(height: 26),
 
-                    // =========================================================
-                    // 4. FORGOT PASSWORD & SIGN UP
-                    // =========================================================
+                    // FORGOT PASSWORD & SIGN UP
                     Center(
                       child: Column(
                         children: [
@@ -295,7 +411,9 @@ class _LoginScreenState extends State<LoginScreen> {
                               ),
                             ),
                           ),
+
                           const SizedBox(height: 8),
+
                           Row(
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
@@ -333,9 +451,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
                     const Spacer(),
 
-                    // =========================================================
-                    // 5. BOTTOM FEATURES
-                    // =========================================================
+                    // BOTTOM FEATURES
                     Center(
                       child: Column(
                         children: [

@@ -1,16 +1,22 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
-import 'product.dart';
-import 'custom_scaffold.dart';
-import 'shipping_address_screen.dart';
+import 'package:http/http.dart' as http;
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'package:cutekaya/product.dart';
+import 'package:cutekaya/custom_scaffold.dart';
+import 'package:cutekaya/Screens/shipping_address_screen.dart';
 import 'package:cutekaya/wishlist.dart';
-import 'package:cutekaya/cart_screen.dart';
+import 'package:cutekaya/Screens/cart_screen.dart';
+import 'package:cutekaya/services/wishlist_api.dart';
+import 'package:cutekaya/services/product_api.dart';
 
 class ProductDescriptionScreen extends StatefulWidget {
   final Product product;
 
   const ProductDescriptionScreen({super.key, required this.product});
 
-  // ✅ STATIC LISTS — PUBLIC CLASS MA (aa jaruri chhe)
   static final List<Product> wishlistItems = [];
   static final List<Product> cartItems = [];
 
@@ -20,106 +26,340 @@ class ProductDescriptionScreen extends StatefulWidget {
 }
 
 class _ProductDescriptionScreenState extends State<ProductDescriptionScreen> {
+  static const String cartApi = 'http://10.223.145.201/cashfree_api/cart.php';
+
   int _selectedTab = 0;
   bool _isWishlisted = false;
+  bool _wishlistLoading = true;
+  bool _wishlistUpdating = false;
+  bool _cartLoading = false;
 
-  // ==========================================
-  //  WISHLIST — add + navigate
-  // ==========================================
-  void _toggleWishlist() {
-    // Wishlist ma add
-    if (!ProductDescriptionScreen.wishlistItems.any(
-      (p) => p.title == widget.product.title,
-    )) {
-      ProductDescriptionScreen.wishlistItems.add(widget.product);
+  Product? _fullProduct;
+  bool _productDetailsLoading = true;
+
+  Product get _product => _fullProduct ?? widget.product;
+
+  @override
+  void initState() {
+    super.initState();
+    _checkWishlist();
+    _fetchFullProductDetails();
+  }
+
+  // FETCH COMPLETE PRODUCT DATA FROM DATABASE
+  Future<void> _fetchFullProductDetails() async {
+    final productId = widget.product.productId;
+
+    if (productId == null) {
+      if (mounted) {
+        setState(() => _productDetailsLoading = false);
+      }
+      return;
     }
 
-    setState(() {
-      _isWishlisted = true;
-    });
+    try {
+      final products = await ProductApi.getProducts();
 
-    // SnackBar
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text('${widget.product.title} added to wishlist'),
-        duration: const Duration(seconds: 1),
-      ),
-    );
+      final matchedProducts = products.where((p) => p.productId == productId);
 
-    // ✅ Wishlist page par navigate
-    Navigator.push(
-      context,
-      MaterialPageRoute(builder: (context) => const WishlistScreen()),
+      if (!mounted) return;
+
+      if (matchedProducts.isNotEmpty) {
+        setState(() {
+          _fullProduct = matchedProducts.first;
+          _productDetailsLoading = false;
+        });
+      } else {
+        setState(() => _productDetailsLoading = false);
+      }
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _productDetailsLoading = false);
+    }
+  }
+
+  // CHECK WISHLIST
+  Future<void> _checkWishlist() async {
+    final int? productId = widget.product.productId;
+
+    if (productId == null) {
+      if (!mounted) return;
+      setState(() => _wishlistLoading = false);
+      return;
+    }
+
+    try {
+      final result = await WishlistApi.isWishlisted(productId);
+
+      if (!mounted) return;
+
+      setState(() {
+        _isWishlisted = result;
+        _wishlistLoading = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _wishlistLoading = false);
+    }
+  }
+
+  // ADD / REMOVE WISHLIST
+  Future<void> _toggleWishlist() async {
+    final int? productId = widget.product.productId;
+
+    if (productId == null) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Product ID not found')));
+      return;
+    }
+
+    if (_wishlistLoading || _wishlistUpdating) return;
+
+    setState(() => _wishlistUpdating = true);
+
+    try {
+      if (_isWishlisted) {
+        await WishlistApi.removeWishlist(productId);
+
+        if (!mounted) return;
+
+        setState(() => _isWishlisted = false);
+
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(const SnackBar(content: Text('Removed from wishlist')));
+      } else {
+        await WishlistApi.addWishlist(productId);
+
+        if (!mounted) return;
+
+        setState(() => _isWishlisted = true);
+
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('${_product.title} added to wishlist')),
+        );
+
+        Navigator.push(
+          context,
+          MaterialPageRoute(builder: (context) => const WishlistScreen()),
+        );
+      }
+    } catch (e) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('Wishlist error: $e')));
+    } finally {
+      if (mounted) {
+        setState(() => _wishlistUpdating = false);
+      }
+    }
+  }
+
+  // ADD TO BAG
+  Future<void> _addToBag() async {
+    if (_cartLoading) return;
+
+    final Product product = _product;
+    final int? productId = product.productId;
+
+    if (productId == null) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Product ID not found')));
+      return;
+    }
+
+    setState(() => _cartLoading = true);
+
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final int? userId = prefs.getInt('user_id');
+
+      if (userId == null || userId <= 0) {
+        if (!mounted) return;
+
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(const SnackBar(content: Text('Please login first')));
+        return;
+      }
+
+      final String priceValue = product.price.replaceAll(
+        RegExp(r'[^0-9.]'),
+        '',
+      );
+
+      final response = await http.post(
+        Uri.parse('$cartApi?action=add'),
+        headers: {'Content-Type': 'application/json'},
+        body: jsonEncode({
+          'user_id': userId,
+          'product_id': productId,
+          'quantity': 1,
+          'product_name': product.title,
+          'product_image': product.image,
+          'price': priceValue,
+        }),
+      );
+
+      if (response.statusCode != 200) {
+        throw Exception('Server error ${response.statusCode}');
+      }
+
+      final data = jsonDecode(response.body);
+
+      if (data['success'] == true) {
+        if (!mounted) return;
+
+        if (!ProductDescriptionScreen.cartItems.any(
+          (item) => item.productId == productId,
+        )) {
+          ProductDescriptionScreen.cartItems.add(product);
+        }
+
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('${product.title} added to bag')),
+        );
+
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (context) =>
+                const CustomScaffold(currentIndex: 5, body: CartScreen()),
+          ),
+        );
+      } else {
+        if (!mounted) return;
+
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              data['message']?.toString() ?? 'Unable to add product',
+            ),
+          ),
+        );
+      }
+    } catch (e) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('Cart error: $e')));
+    } finally {
+      if (mounted) {
+        setState(() => _cartLoading = false);
+      }
+    }
+  }
+
+  // PRODUCT IMAGE
+  Widget _productImage(String image) {
+    if (image.startsWith('http://') || image.startsWith('https://')) {
+      return Image.network(
+        image,
+        width: double.infinity,
+        fit: BoxFit.cover,
+        errorBuilder: (context, error, stackTrace) {
+          return const Center(
+            child: Icon(
+              Icons.image_not_supported_outlined,
+              size: 40,
+              color: Colors.grey,
+            ),
+          );
+        },
+      );
+    }
+
+    return Image.asset(
+      image,
+      width: double.infinity,
+      fit: BoxFit.cover,
+      errorBuilder: (context, error, stackTrace) {
+        return const Center(
+          child: Icon(
+            Icons.image_not_supported_outlined,
+            size: 40,
+            color: Colors.grey,
+          ),
+        );
+      },
     );
   }
 
-  // ==========================================
-  // 🛍️ ADD TO BAG — add + navigate to cart
-  // ==========================================
-  void _addToBag() {
-    // Cart ma add
-    if (!ProductDescriptionScreen.cartItems.any(
-      (p) => p.title == widget.product.title,
-    )) {
-      ProductDescriptionScreen.cartItems.add(widget.product);
+  // DATABASE TEXT
+  Widget _databaseText(String text) {
+    if (text.trim().isEmpty) {
+      return const Text(
+        'Information not available.',
+        style: TextStyle(fontSize: 14, color: Color(0xFF6B7280)),
+      );
     }
 
-    // SnackBar
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text('${widget.product.title} added to bag'),
-        duration: const Duration(seconds: 1),
+    return Text(
+      text,
+      style: const TextStyle(
+        fontSize: 14,
+        color: Color(0xFF4A4A57),
+        height: 1.65,
       ),
     );
+  }
 
-    // ✅ Cart page par navigate
-    Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (context) =>
-            const CustomScaffold(currentIndex: 5, body: CartScreen()),
-      ),
+  // DATABASE LIST
+  Widget _databaseList(String text) {
+    if (text.trim().isEmpty) {
+      return _databaseText('');
+    }
+
+    final items = text
+        .split(RegExp(r'[,;\n]'))
+        .map((item) => item.trim())
+        .where((item) => item.isNotEmpty)
+        .toList();
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: items.map((item) {
+        return Padding(
+          padding: const EdgeInsets.only(bottom: 10),
+          child: _buildHighlight(item),
+        );
+      }).toList(),
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    final product = widget.product;
+    final product = _product;
 
     return CustomScaffold(
       currentIndex: 1,
-      showBack: true,
       body: SafeArea(
         child: SingleChildScrollView(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // ================= PRODUCT IMAGE + HEART =================
+              // PRODUCT IMAGE
               AspectRatio(
-                aspectRatio: 1.0,
+                aspectRatio: 1,
                 child: Stack(
                   children: [
                     Container(
+                      width: double.infinity,
                       color: const Color(0xFFF7F8FA),
-                      child: Image.asset(
-                        product.image,
-                        fit: BoxFit.cover,
-                        errorBuilder: (context, error, stackTrace) => Center(
-                          child: Icon(
-                            Icons.image_not_supported_outlined,
-                            color: Colors.grey.shade400,
-                            size: 40,
-                          ),
-                        ),
-                      ),
+                      child: _productImage(product.image),
                     ),
-
-                    //HEART ICON
                     Positioned(
                       top: 14,
                       right: 14,
                       child: GestureDetector(
-                        onTap: _toggleWishlist,
+                        onTap: (_wishlistLoading || _wishlistUpdating)
+                            ? null
+                            : _toggleWishlist,
                         child: Container(
                           width: 42,
                           height: 42,
@@ -134,14 +374,24 @@ class _ProductDescriptionScreenState extends State<ProductDescriptionScreen> {
                               ),
                             ],
                           ),
-                          child: Icon(
-                            _isWishlisted
-                                ? Icons.favorite
-                                : Icons.favorite_border,
-                            color: _isWishlisted
-                                ? const Color(0xFFE53935)
-                                : const Color(0xFF1E222E),
-                            size: 22,
+                          child: Center(
+                            child: (_wishlistLoading || _wishlistUpdating)
+                                ? const SizedBox(
+                                    width: 20,
+                                    height: 20,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                    ),
+                                  )
+                                : Icon(
+                                    _isWishlisted
+                                        ? Icons.favorite
+                                        : Icons.favorite_border,
+                                    color: _isWishlisted
+                                        ? Colors.red
+                                        : const Color(0xFF1E222E),
+                                    size: 22,
+                                  ),
                           ),
                         ),
                       ),
@@ -150,12 +400,12 @@ class _ProductDescriptionScreenState extends State<ProductDescriptionScreen> {
                 ),
               ),
 
+              // PRODUCT DETAILS
               Padding(
                 padding: const EdgeInsets.fromLTRB(20, 20, 20, 20),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    // ============ TAG LINE ============
                     Row(
                       children: [
                         const Text(
@@ -172,18 +422,17 @@ class _ProductDescriptionScreenState extends State<ProductDescriptionScreen> {
                           width: 4,
                           height: 4,
                           decoration: const BoxDecoration(
-                            color: Color(0xFF6B7280),
                             shape: BoxShape.circle,
+                            color: Color(0xFF6B7280),
                           ),
                         ),
                         const SizedBox(width: 8),
-                        const Flexible(
+                        Flexible(
                           child: Text(
-                            '4.9 (185 REVIEWS)',
+                            '${product.rating} (${product.reviewCount} REVIEWS)',
                             overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
+                            style: const TextStyle(
                               fontSize: 11,
-                              letterSpacing: 0.5,
                               color: Color(0xFF6B7280),
                             ),
                           ),
@@ -191,7 +440,6 @@ class _ProductDescriptionScreenState extends State<ProductDescriptionScreen> {
                       ],
                     ),
                     const SizedBox(height: 6),
-
                     const Text(
                       'BY CUTEKAYA SKINCARE',
                       style: TextStyle(
@@ -201,7 +449,6 @@ class _ProductDescriptionScreenState extends State<ProductDescriptionScreen> {
                       ),
                     ),
                     const SizedBox(height: 10),
-
                     Text(
                       product.title,
                       style: const TextStyle(
@@ -213,20 +460,9 @@ class _ProductDescriptionScreenState extends State<ProductDescriptionScreen> {
                       ),
                     ),
                     const SizedBox(height: 12),
-
-                    Text(
-                      product.description,
-                      style: const TextStyle(
-                        fontSize: 14,
-                        color: Color(0xFF4A4A57),
-                        height: 1.55,
-                      ),
-                    ),
+                    _databaseText(product.description),
                     const SizedBox(height: 18),
-
                     Row(
-                      crossAxisAlignment: CrossAxisAlignment.baseline,
-                      textBaseline: TextBaseline.alphabetic,
                       children: [
                         Text(
                           product.price,
@@ -237,11 +473,11 @@ class _ProductDescriptionScreenState extends State<ProductDescriptionScreen> {
                           ),
                         ),
                         const SizedBox(width: 10),
-                        const Flexible(
+                        Flexible(
                           child: Text(
-                            '50ml | 1.7 fl oz.',
+                            product.size,
                             overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
+                            style: const TextStyle(
                               fontSize: 12,
                               color: Color(0xFF8C8A96),
                             ),
@@ -251,6 +487,7 @@ class _ProductDescriptionScreenState extends State<ProductDescriptionScreen> {
                     ),
                     const SizedBox(height: 24),
 
+                    // TABS
                     SingleChildScrollView(
                       scrollDirection: Axis.horizontal,
                       child: Row(
@@ -271,36 +508,49 @@ class _ProductDescriptionScreenState extends State<ProductDescriptionScreen> {
                     ),
                     const SizedBox(height: 20),
 
-                    _buildTabContent(),
+                    // TAB CONTENT
+                    _productDetailsLoading
+                        ? const Padding(
+                            padding: EdgeInsets.symmetric(vertical: 20),
+                            child: Center(child: CircularProgressIndicator()),
+                          )
+                        : _buildTabContent(),
 
                     const SizedBox(height: 20),
 
+                    // FEATURES
                     Row(
                       children: [
                         Expanded(
                           child: _buildFeatureCard(
                             Icons.change_history,
-                            '100% VEGAN',
+                            product.isVegan ? '100% VEGAN' : 'NON VEGAN',
                           ),
                         ),
                         const SizedBox(width: 8),
                         Expanded(
                           child: _buildFeatureCard(
                             Icons.favorite,
-                            'CRUELTY FREE',
+                            product.isCrueltyFree
+                                ? 'CRUELTY FREE'
+                                : 'NOT CERTIFIED',
                           ),
                         ),
                         const SizedBox(width: 8),
                         Expanded(
                           child: _buildFeatureCard(
                             Icons.water_drop,
-                            'PARABEN FREE',
+                            product.isParabenFree
+                                ? 'PARABEN FREE'
+                                : 'CONTAINS PARABEN',
                           ),
                         ),
                       ],
                     ),
+
                     const SizedBox(height: 24),
 
+                    // PRODUCT HIGHLIGHTS
                     Container(
                       width: double.infinity,
                       padding: const EdgeInsets.all(20),
@@ -312,28 +562,25 @@ class _ProductDescriptionScreenState extends State<ProductDescriptionScreen> {
                             'PRODUCT HIGHLIGHTS',
                             style: TextStyle(
                               fontSize: 12,
-                              letterSpacing: 2.0,
+                              letterSpacing: 2,
                               fontWeight: FontWeight.w600,
                               color: Color(0xFF1E222E),
                             ),
                           ),
                           const SizedBox(height: 16),
-                          _buildHighlight('Morning & Night Use'),
-                          const SizedBox(height: 10),
-                          _buildHighlight('Dermatologist Tested'),
-                          const SizedBox(height: 10),
-                          _buildHighlight('Sustainable glass packaging'),
+                          _databaseList(product.highlights),
                         ],
                       ),
                     ),
+
                     const SizedBox(height: 24),
 
-                    // ============ ADD TO BAG ============
+                    // ADD TO BAG
                     SizedBox(
                       width: double.infinity,
                       height: 50,
                       child: OutlinedButton(
-                        onPressed: _addToBag,
+                        onPressed: _cartLoading ? null : _addToBag,
                         style: OutlinedButton.styleFrom(
                           backgroundColor: Colors.white,
                           foregroundColor: const Color(0xFF1E222E),
@@ -345,20 +592,28 @@ class _ProductDescriptionScreenState extends State<ProductDescriptionScreen> {
                             borderRadius: BorderRadius.zero,
                           ),
                         ),
-                        child: const Text(
-                          'ADD TO BAG',
-                          style: TextStyle(
-                            fontSize: 12,
-                            letterSpacing: 2.0,
-                            fontWeight: FontWeight.w600,
-                            color: Color(0xFF1E222E),
-                          ),
-                        ),
+                        child: _cartLoading
+                            ? const SizedBox(
+                                width: 20,
+                                height: 20,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                ),
+                              )
+                            : const Text(
+                                'ADD TO BAG',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  letterSpacing: 2,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
                       ),
                     ),
+
                     const SizedBox(height: 12),
 
-                    // ============ BUY NOW ============
+                    // BUY NOW
                     SizedBox(
                       width: double.infinity,
                       height: 50,
@@ -385,7 +640,7 @@ class _ProductDescriptionScreenState extends State<ProductDescriptionScreen> {
                           'BUY NOW',
                           style: TextStyle(
                             fontSize: 12,
-                            letterSpacing: 2.0,
+                            letterSpacing: 2,
                             fontWeight: FontWeight.w600,
                           ),
                         ),
@@ -394,6 +649,7 @@ class _ProductDescriptionScreenState extends State<ProductDescriptionScreen> {
 
                     const SizedBox(height: 24),
 
+                    // RELATED PRODUCTS
                     Row(
                       children: [
                         const Expanded(
@@ -410,17 +666,11 @@ class _ProductDescriptionScreenState extends State<ProductDescriptionScreen> {
                         ),
                         TextButton(
                           onPressed: () {},
-                          style: TextButton.styleFrom(
-                            padding: EdgeInsets.zero,
-                            minimumSize: const Size(0, 0),
-                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                          ),
                           child: const Text(
                             'VIEW ALL',
                             style: TextStyle(
                               fontSize: 11,
                               letterSpacing: 1.5,
-                              fontWeight: FontWeight.w600,
                               color: Color(0xFF1E222E),
                               decoration: TextDecoration.underline,
                             ),
@@ -463,112 +713,59 @@ class _ProductDescriptionScreenState extends State<ProductDescriptionScreen> {
     );
   }
 
-  // ==================================================
   // TAB CONTENT
-  // ==================================================
   Widget _buildTabContent() {
-    final product = widget.product;
+    final product = _product;
 
-    switch (_selectedTab) {
-      case 0:
-        return Text(
-          product.description,
-          style: const TextStyle(
-            fontSize: 14,
-            color: Color(0xFF4A4A57),
-            height: 1.65,
-          ),
-        );
-
-      case 1:
-        return const Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'Designed for those who seek the pinnacle of botanical fitness, the Botanical Glow Serum is a high-performance multitasker that hydrates and revitalizes skin.',
-              style: TextStyle(
-                fontSize: 14,
-                color: Color(0xFF4A4A57),
-                height: 1.65,
-              ),
-            ),
-            SizedBox(height: 16),
-            Text(
-              'KEY INGREDIENTS',
-              style: TextStyle(
-                fontSize: 12,
-                letterSpacing: 2.0,
-                fontWeight: FontWeight.w600,
-                color: Color(0xFF1E222E),
-              ),
-            ),
-            SizedBox(height: 12),
-            _IngredientItem(
-              name: 'Kakadu Plum Extract',
-              benefit: 'Rich in Vitamin C — brightens & evens skin tone',
-            ),
-            _IngredientItem(
-              name: 'Avocado Oil',
-              benefit: 'Deeply nourishes & restores elasticity',
-            ),
-            _IngredientItem(
-              name: 'Bakuchiol',
-              benefit: 'Natural retinol alternative — smooths fine lines',
-            ),
-            _IngredientItem(
-              name: 'Cold-Pressed Botanical Oils',
-              benefit: 'Locks in moisture for a dewy glow',
-            ),
-          ],
-        );
-
-      case 2:
-      default:
-        return const Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'A simple 4-step ritual for radiant, youthful skin.',
-              style: TextStyle(
-                fontSize: 14,
-                color: Color(0xFF4A4A57),
-                height: 1.65,
-              ),
-            ),
-            SizedBox(height: 16),
-            _StepItem(
-              step: '01',
-              title: 'Cleanse',
-              desc: 'Wash face with Gentle Wash Foam and pat dry.',
-            ),
-            _StepItem(
-              step: '02',
-              title: 'Tone',
-              desc: 'Apply a few drops of toner to balance skin pH.',
-            ),
-            _StepItem(
-              step: '03',
-              title: 'Serum',
-              desc:
-                  'Take 2–3 drops of Botanical Glow Serum. Warm between palms and gently press into face and neck.',
-            ),
-            _StepItem(
-              step: '04',
-              title: 'Moisturize',
-              desc:
-                  'Seal with Cloud Day Cream. Use morning & night for best results.',
-            ),
-          ],
-        );
+    if (_selectedTab == 0) {
+      return _databaseText(product.overview);
     }
+
+    if (_selectedTab == 1) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(
+            'KEY INGREDIENTS',
+            style: TextStyle(
+              fontSize: 12,
+              letterSpacing: 2,
+              fontWeight: FontWeight.w600,
+              color: Color(0xFF1E222E),
+            ),
+          ),
+          const SizedBox(height: 16),
+          _databaseList(product.ingredients),
+        ],
+      );
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text(
+          'HOW TO USE',
+          style: TextStyle(
+            fontSize: 12,
+            letterSpacing: 2,
+            fontWeight: FontWeight.w600,
+            color: Color(0xFF1E222E),
+          ),
+        ),
+        const SizedBox(height: 16),
+        _databaseText(product.howToUse),
+      ],
+    );
   }
 
-  // ================= HELPERS =================
-
+  // TAB BUTTON
   Widget _buildTab(String label, int index) {
     final active = _selectedTab == index;
+
     return GestureDetector(
-      onTap: () => setState(() => _selectedTab = index),
+      onTap: () {
+        setState(() => _selectedTab = index);
+      },
       behavior: HitTestBehavior.opaque,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -599,6 +796,7 @@ class _ProductDescriptionScreenState extends State<ProductDescriptionScreen> {
     );
   }
 
+  // FEATURE CARD
   Widget _buildFeatureCard(IconData icon, String label) {
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 6),
@@ -619,7 +817,6 @@ class _ProductDescriptionScreenState extends State<ProductDescriptionScreen> {
             style: const TextStyle(
               fontSize: 10,
               fontWeight: FontWeight.w700,
-              letterSpacing: 0.3,
               color: Color(0xFF1E222E),
             ),
           ),
@@ -628,14 +825,12 @@ class _ProductDescriptionScreenState extends State<ProductDescriptionScreen> {
     );
   }
 
+  // HIGHLIGHT
   Widget _buildHighlight(String text) {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Padding(
-          padding: EdgeInsets.only(top: 2),
-          child: Icon(Icons.check, size: 16, color: Color(0xFF1E222E)),
-        ),
+        const Icon(Icons.check, size: 16, color: Color(0xFF1E222E)),
         const SizedBox(width: 10),
         Expanded(
           child: Text(
@@ -647,6 +842,7 @@ class _ProductDescriptionScreenState extends State<ProductDescriptionScreen> {
     );
   }
 
+  // RELATED PRODUCT
   Widget _buildRelatedProduct({
     required String imagePath,
     required String category,
@@ -663,9 +859,11 @@ class _ProductDescriptionScreenState extends State<ProductDescriptionScreen> {
             child: Image.asset(
               imagePath,
               fit: BoxFit.cover,
-              errorBuilder: (context, error, stackTrace) => const Center(
-                child: Icon(Icons.image_outlined, color: Colors.grey),
-              ),
+              errorBuilder: (context, error, stackTrace) {
+                return const Center(
+                  child: Icon(Icons.image_outlined, color: Colors.grey),
+                );
+              },
             ),
           ),
         ),
@@ -694,8 +892,6 @@ class _ProductDescriptionScreenState extends State<ProductDescriptionScreen> {
         const SizedBox(height: 2),
         Text(
           price,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
           style: const TextStyle(
             fontSize: 14,
             fontWeight: FontWeight.bold,
@@ -703,124 +899,6 @@ class _ProductDescriptionScreenState extends State<ProductDescriptionScreen> {
           ),
         ),
       ],
-    );
-  }
-}
-
-// =========================================================
-// SUB-WIDGETS
-// =========================================================
-
-class _IngredientItem extends StatelessWidget {
-  final String name;
-  final String benefit;
-
-  const _IngredientItem({required this.name, required this.benefit});
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 14),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Padding(
-            padding: EdgeInsets.only(top: 3),
-            child: Icon(Icons.circle, size: 6, color: Color(0xFF1E222E)),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  name,
-                  style: const TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
-                    color: Color(0xFF1E222E),
-                  ),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  benefit,
-                  style: const TextStyle(
-                    fontSize: 12,
-                    color: Color(0xFF6B7280),
-                    height: 1.4,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _StepItem extends StatelessWidget {
-  final String step;
-  final String title;
-  final String desc;
-
-  const _StepItem({
-    required this.step,
-    required this.title,
-    required this.desc,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 16),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Container(
-            width: 28,
-            height: 28,
-            alignment: Alignment.center,
-            decoration: const BoxDecoration(
-              color: Color(0xFFF1F4FE),
-              shape: BoxShape.circle,
-            ),
-            child: Text(
-              step,
-              style: const TextStyle(
-                fontSize: 11,
-                fontWeight: FontWeight.w700,
-                color: Color(0xFF1E222E),
-              ),
-            ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  title,
-                  style: const TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w700,
-                    color: Color(0xFF1E222E),
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  desc,
-                  style: const TextStyle(
-                    fontSize: 12,
-                    color: Color(0xFF6B7280),
-                    height: 1.5,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
     );
   }
 }

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'verify_otp.dart';
+import 'services/otp_api.dart';
 
 class ForgotPasswordScreen extends StatefulWidget {
   const ForgotPasswordScreen({super.key});
@@ -12,42 +13,81 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
   final _formKey = GlobalKey<FormState>();
   final TextEditingController _emailController = TextEditingController();
 
+  bool _isLoading = false;
+
   @override
   void dispose() {
     _emailController.dispose();
     super.dispose();
   }
 
-  // ==========================================
-  // ✅ EMAIL VALIDATOR
-  // ==========================================
+  // EMAIL VALIDATOR
   String? _validateEmail(String? value) {
     if (value == null || value.trim().isEmpty) {
       return 'Please enter your email';
     }
+
     final emailRegex = RegExp(r'^[\w\.\-]+@([\w\-]+\.)+[a-zA-Z]{2,}$');
+
     if (!emailRegex.hasMatch(value.trim())) {
       return 'Please enter a valid email address';
     }
+
     return null;
   }
 
-  // ==========================================
-  // ✅ SEND OTP → VerifyOtpScreen
-  // ==========================================
-  void _sendOtp() {
-    if (_formKey.currentState!.validate()) {
+  // SEND OTP TO PHP
+  Future<void> _sendOtp() async {
+    if (!_formKey.currentState!.validate()) {
+      return;
+    }
+
+    FocusScope.of(context).unfocus();
+
+    setState(() {
+      _isLoading = true;
+    });
+
+    final email = _emailController.text.trim();
+
+    try {
+      final response = await OtpApi.sendOtp(email);
+
+      if (!mounted) return;
+
+      if (response['success'] == true) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('OTP sent successfully to your email'),
+            duration: Duration(seconds: 2),
+          ),
+        );
+
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (context) => VerifyOtpScreen(email: email),
+          ),
+        );
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(response['message'] ?? 'Failed to send OTP')),
+        );
+      }
+    } catch (e) {
+      if (!mounted) return;
+
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('OTP sent to your email'),
-          duration: Duration(seconds: 1),
+          content: Text('Unable to connect to server. Please try again.'),
         ),
       );
-
-      Navigator.push(
-        context,
-        MaterialPageRoute(builder: (context) => const VerifyOtpScreen()),
-      );
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+        });
+      }
     }
   }
 
@@ -85,9 +125,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                         mainAxisSize: MainAxisSize.min,
                         crossAxisAlignment: CrossAxisAlignment.center,
                         children: [
-                          // =====================================================
-                          // 1. TOP ICON
-                          // =====================================================
+                          // TOP ICON
                           Container(
                             width: 58,
                             height: 58,
@@ -104,9 +142,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
 
                           const SizedBox(height: 24),
 
-                          // =====================================================
-                          // 2. TITLE & SUBTITLE
-                          // =====================================================
+                          // TITLE
                           const Text(
                             'Forgot Password?',
                             textAlign: TextAlign.center,
@@ -121,7 +157,9 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                           const SizedBox(height: 12),
 
                           const Text(
-                            'Enter your email address and we will\nsend you a link to reset your\npassword.',
+                            'Enter your email address and we will\n'
+                            'send you a link to reset your\n'
+                            'password.',
                             textAlign: TextAlign.center,
                             style: TextStyle(
                               fontSize: 12.5,
@@ -132,9 +170,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
 
                           const SizedBox(height: 32),
 
-                          // =====================================================
-                          // 3. EMAIL FIELD
-                          // =====================================================
+                          // EMAIL LABEL
                           Align(
                             alignment: Alignment.centerLeft,
                             child: Text(
@@ -147,6 +183,8 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                               ),
                             ),
                           ),
+
+                          // EMAIL FIELD
                           TextFormField(
                             controller: _emailController,
                             keyboardType: TextInputType.emailAddress,
@@ -199,14 +237,12 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
 
                           const SizedBox(height: 32),
 
-                          // =====================================================
-                          // 4. SEND OTP BUTTON
-                          // =====================================================
+                          // SEND OTP BUTTON
                           SizedBox(
                             width: double.infinity,
                             height: 48,
                             child: ElevatedButton(
-                              onPressed: _sendOtp,
+                              onPressed: _isLoading ? null : _sendOtp,
                               style: ElevatedButton.styleFrom(
                                 backgroundColor: const Color(0xFF181F34),
                                 foregroundColor: Colors.white,
@@ -215,24 +251,33 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                                   borderRadius: BorderRadius.circular(4),
                                 ),
                               ),
-                              child: const Text(
-                                'SEND OTP',
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w600,
-                                  letterSpacing: 1.4,
-                                ),
-                              ),
+                              child: _isLoading
+                                  ? const SizedBox(
+                                      height: 20,
+                                      width: 20,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2,
+                                        color: Colors.white,
+                                      ),
+                                    )
+                                  : const Text(
+                                      'SEND OTP',
+                                      style: TextStyle(
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.w600,
+                                        letterSpacing: 1.4,
+                                      ),
+                                    ),
                             ),
                           ),
 
                           const SizedBox(height: 28),
 
-                          // =====================================================
-                          // 5. BACK TO LOGIN
-                          // =====================================================
+                          // BACK TO LOGIN
                           GestureDetector(
-                            onTap: () => Navigator.pop(context),
+                            onTap: _isLoading
+                                ? null
+                                : () => Navigator.pop(context),
                             child: const Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
@@ -261,9 +306,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
               ),
             ),
 
-            // =========================================================
-            // 6. FOOTER
-            // =========================================================
+            // FOOTER
             Padding(
               padding: const EdgeInsets.only(bottom: 24, left: 16, right: 16),
               child: Text(

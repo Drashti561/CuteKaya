@@ -2,11 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:cutekaya/home.dart';
 import 'package:cutekaya/wishlist.dart';
 import 'package:cutekaya/shop.dart';
-import 'package:cutekaya/notifications_screen.dart';
-import 'package:cutekaya/search_screen.dart';
-import 'package:cutekaya/cart_screen.dart';
+import 'package:cutekaya/Screens/notifications_screen.dart';
+import 'package:cutekaya/Screens/search_screen.dart';
+import 'package:cutekaya/Screens/cart_screen.dart';
 import 'package:cutekaya/profile.dart';
-import 'package:cutekaya/rewards_screen.dart';
+import 'package:cutekaya/Screens/rewards_screen.dart';
 import 'package:cutekaya/about_us.dart'; // <-- ADD
 
 class CustomScaffold extends StatefulWidget {

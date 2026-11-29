@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
+import '../services/otp_api.dart';
 
 class ResetPasswordScreen extends StatefulWidget {
-  const ResetPasswordScreen({super.key});
+  final String email;
+
+  const ResetPasswordScreen({super.key, required this.email});
 
   @override
   State<ResetPasswordScreen> createState() => _ResetPasswordScreenState();
@@ -14,11 +17,10 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
   final TextEditingController _confirmPasswordController =
       TextEditingController();
 
-  // Visibility toggles
   bool _isNewPasswordVisible = false;
   bool _isConfirmPasswordVisible = false;
+  bool _isLoading = false;
 
-  // Custom Colors
   final Color _darkNavy = const Color(0xFF131D31);
   final Color _textGrey = const Color(0xFF6B7280);
   final Color _borderColor = const Color(0xFFE5E7EB);
@@ -32,44 +34,87 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
     super.dispose();
   }
 
-  // ==========================================
-  // ✅ VALIDATORS
-  // ==========================================
+  // VALIDATE NEW PASSWORD
   String? _validateNewPassword(String? value) {
     if (value == null || value.isEmpty) {
       return 'Please enter a new password';
     }
+
     if (value.length < 8) {
       return 'Password must be at least 8 characters';
     }
+
     if (!RegExp(r'[0-9!@#\$&*~%^()_\-+=]').hasMatch(value)) {
       return 'Password must include a symbol or number';
     }
+
     return null;
   }
 
+  // VALIDATE CONFIRM PASSWORD
   String? _validateConfirmPassword(String? value) {
     if (value == null || value.isEmpty) {
       return 'Please confirm your password';
     }
+
     if (value != _newPasswordController.text) {
       return 'Passwords do not match';
     }
+
     return null;
   }
 
-  // ==========================================
-  // ✅ RESET PASSWORD
-  // ==========================================
-  void _resetPassword() {
-    if (_formKey.currentState!.validate()) {
+  // RESET PASSWORD USING PHP
+  Future<void> _resetPassword() async {
+    if (!_formKey.currentState!.validate()) {
+      return;
+    }
+
+    FocusScope.of(context).unfocus();
+
+    setState(() {
+      _isLoading = true;
+    });
+
+    try {
+      final response = await OtpApi.resetPassword(
+        widget.email,
+        _newPasswordController.text,
+      );
+
+      if (!mounted) return;
+
+      if (response['success'] == true) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Password reset successfully!'),
+            duration: Duration(seconds: 2),
+          ),
+        );
+
+        // Back to first screen (Login)
+        Navigator.of(context).popUntil((route) => route.isFirst);
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(response['message'] ?? 'Password reset failed'),
+          ),
+        );
+      }
+    } catch (e) {
+      if (!mounted) return;
+
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Password reset successfully!'),
-          duration: Duration(seconds: 2),
+          content: Text('Unable to connect to server. Please try again.'),
         ),
       );
-      Navigator.pop(context);
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+        });
+      }
     }
   }
 
@@ -78,7 +123,7 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
     return Scaffold(
       backgroundColor: Colors.white,
 
-      // ================= APP BAR =================
+      // APP BAR
       appBar: AppBar(
         backgroundColor: Colors.white,
         elevation: 0,
@@ -115,7 +160,7 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
         ),
       ),
 
-      // ================= BODY =================
+      // BODY
       body: SafeArea(
         child: SingleChildScrollView(
           child: Padding(
@@ -128,7 +173,7 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
                 children: [
                   const SizedBox(height: 40),
 
-                  // ============ HEADER ============
+                  // HEADER
                   Center(
                     child: Text(
                       "Reset Password",
@@ -142,10 +187,13 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
                       ),
                     ),
                   ),
+
                   const SizedBox(height: 16),
+
                   Center(
                     child: Text(
-                      "Create a new password that is different\nfrom previous ones.",
+                      "Create a new password that is different\n"
+                      "from previous ones.",
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         fontSize: 15,
@@ -154,9 +202,10 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
                       ),
                     ),
                   ),
+
                   const SizedBox(height: 40),
 
-                  // ============ NEW PASSWORD ============
+                  // NEW PASSWORD
                   _buildPasswordField(
                     label: "NEW PASSWORD",
                     hintText: "Enter new password",
@@ -169,9 +218,10 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
                       });
                     },
                   ),
+
                   const SizedBox(height: 28),
 
-                  // ============ CONFIRM PASSWORD ============
+                  // CONFIRM PASSWORD
                   _buildPasswordField(
                     label: "CONFIRM PASSWORD",
                     hintText: "Confirm your password",
@@ -184,9 +234,10 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
                       });
                     },
                   ),
+
                   const SizedBox(height: 28),
 
-                  // ============ REQUIREMENTS BOX ============
+                  // REQUIREMENTS
                   Container(
                     width: double.infinity,
                     padding: const EdgeInsets.symmetric(
@@ -206,38 +257,50 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
                       ],
                     ),
                   ),
+
                   const SizedBox(height: 40),
 
-                  // ============ RESET BUTTON ============
+                  // RESET BUTTON
                   SizedBox(
                     width: double.infinity,
                     height: 55,
                     child: ElevatedButton(
-                      onPressed: _resetPassword,
+                      onPressed: _isLoading ? null : _resetPassword,
                       style: ElevatedButton.styleFrom(
                         backgroundColor: _darkNavy,
+                        foregroundColor: Colors.white,
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(4),
                         ),
                         elevation: 0,
                       ),
-                      child: const Text(
-                        "RESET PASSWORD",
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontSize: 13,
-                          letterSpacing: 1.5,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
+                      child: _isLoading
+                          ? const SizedBox(
+                              height: 22,
+                              width: 22,
+                              child: CircularProgressIndicator(
+                                color: Colors.white,
+                                strokeWidth: 2,
+                              ),
+                            )
+                          : const Text(
+                              "RESET PASSWORD",
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontSize: 13,
+                                letterSpacing: 1.5,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
                     ),
                   ),
+
                   const SizedBox(height: 22),
 
-                  // ============ BACK TO PROFILE ============
+                  // BACK BUTTON
                   Center(
                     child: GestureDetector(
-                      onTap: () => Navigator.pop(context),
+                      onTap: _isLoading ? null : () => Navigator.pop(context),
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
@@ -257,6 +320,7 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
                       ),
                     ),
                   ),
+
                   const SizedBox(height: 40),
                 ],
               ),
@@ -267,9 +331,7 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
     );
   }
 
-  // ==========================================
-  // Password Field
-  // ==========================================
+  // PASSWORD FIELD
   Widget _buildPasswordField({
     required String label,
     required String hintText,
@@ -290,7 +352,9 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
             color: _labelGrey,
           ),
         ),
+
         const SizedBox(height: 8),
+
         TextFormField(
           controller: controller,
           obscureText: !isVisible,
@@ -334,6 +398,7 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
     );
   }
 
+  // REQUIREMENT ITEM
   Widget _buildRequirementItem(String text) {
     return Row(
       children: [

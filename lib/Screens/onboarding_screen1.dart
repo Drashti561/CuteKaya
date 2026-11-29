@@ -1,6 +1,7 @@
+
 import 'dart:async';
 import 'package:flutter/material.dart';
-import 'onboarding_screen2.dart';
+import 'select_role_screen.dart';
 
 class OnboardingScreen1 extends StatefulWidget {
   const OnboardingScreen1({super.key});
@@ -16,12 +17,14 @@ class _OnboardingScreen1State extends State<OnboardingScreen1> {
   void initState() {
     super.initState();
 
-    // Automatically move to Onboarding Screen 2
+    // Automatically move to Select Role Screen
     _timer = Timer(const Duration(milliseconds: 2500), () {
       if (mounted) {
         Navigator.pushReplacement(
           context,
-          MaterialPageRoute(builder: (context) => const OnboardingScreen2()),
+          MaterialPageRoute(
+            builder: (context) => const SelectRoleScreen(),
+          ),
         );
       }
     });

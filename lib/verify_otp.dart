@@ -1,333 +1,345 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'reset_password_screen.dart';
+import 'Screens/reset_password_screen.dart';
+import 'services/otp_api.dart';
 
 class VerifyOtpScreen extends StatefulWidget {
-  const VerifyOtpScreen({super.key});
+  final String email;
+
+  const VerifyOtpScreen({super.key, required this.email});
 
   @override
   State<VerifyOtpScreen> createState() => _VerifyOtpScreenState();
 }
 
 class _VerifyOtpScreenState extends State<VerifyOtpScreen> {
-  // 4 Controllers for the 4-digit OTP
-  final List<TextEditingController> _controllers = List.generate(
-    4,
-    (index) => TextEditingController(),
+  final Color navy = const Color(0xFF171F38);
+  final Color background = const Color(0xFFF8F8FF);
+  final Color grey = const Color(0xFF666666);
+
+  final List<TextEditingController> controllers = List.generate(
+    6,
+    (_) => TextEditingController(),
   );
-  final List<FocusNode> _focusNodes = List.generate(4, (index) => FocusNode());
 
-  // Custom Colors
-  final Color _darkNavy = const Color(0xFF131D31);
-  final Color _textGrey = const Color(0xFF6B7280);
-  final Color _dividerColor = const Color(0xFFD1D5DB);
-  final Color _errorRed = const Color(0xFFD32F2F);
+  final List<FocusNode> focusNodes = List.generate(6, (_) => FocusNode());
 
-  // ✅ Correct OTP (demo)
-  final String _correctOtp = '1234';
+  bool isLoading = false;
+  bool isResending = false;
 
-  // Error state
-  String? _errorMessage;
+  String get otp => controllers.map((c) => c.text).join();
 
   @override
   void dispose() {
-    for (var controller in _controllers) {
+    for (var controller in controllers) {
       controller.dispose();
     }
-    for (var node in _focusNodes) {
+
+    for (var node in focusNodes) {
       node.dispose();
     }
+
     super.dispose();
   }
 
-  // ==========================================
-  // ✅ VERIFY OTP → ResetPasswordScreen
-  // ==========================================
-  void _verifyOtp() {
-    final otp = _controllers.map((c) => c.text).join();
-
-    // Empty check
-    if (otp.length < 4) {
-      setState(() {
-        _errorMessage = 'Please enter the complete 4-digit code';
-      });
+  Future<void> verifyOTP() async {
+    if (otp.length != 6) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Please enter 6-digit OTP')));
       return;
     }
 
-    // Correct check
-    if (otp == _correctOtp) {
-      setState(() => _errorMessage = null);
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Verified successfully!'),
-          duration: Duration(seconds: 1),
-        ),
-      );
+    setState(() => isLoading = true);
 
-      // ✅ Reset Password screen par navigate
-      Navigator.pushReplacement(
-        context,
-        MaterialPageRoute(builder: (context) => const ResetPasswordScreen()),
-      );
-    } else {
-      setState(() {
-        _errorMessage = 'Invalid code. Please try again.';
-      });
-      // Clear inputs
-      for (var c in _controllers) {
-        c.clear();
+    try {
+      final response = await OtpApi.verifyOtp(widget.email, otp);
+
+      if (!mounted) return;
+
+      if (response['success'] == true) {
+        Navigator.pushReplacement(
+          context,
+          MaterialPageRoute(
+            builder: (context) => ResetPasswordScreen(email: widget.email),
+          ),
+        );
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(response['message'] ?? 'Invalid OTP')),
+        );
       }
-      _focusNodes[0].requestFocus();
+    } catch (e) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Unable to verify OTP')));
+    }
+
+    if (mounted) {
+      setState(() => isLoading = false);
     }
   }
 
-  // ==========================================
-  // ✅ RESEND
-  // ==========================================
-  void _resendCode() {
-    for (var c in _controllers) {
-      c.clear();
-    }
-    setState(() => _errorMessage = null);
-    _focusNodes[0].requestFocus();
+  Future<void> resendOTP() async {
+    setState(() => isResending = true);
 
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('New code sent'),
-        duration: Duration(seconds: 1),
+    try {
+      final response = await OtpApi.sendOtp(widget.email);
+
+      if (!mounted) return;
+
+      if (response['success'] == true) {
+        for (var controller in controllers) {
+          controller.clear();
+        }
+
+        focusNodes[0].requestFocus();
+
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(const SnackBar(content: Text('OTP sent successfully')));
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(response['message'] ?? 'Unable to resend OTP'),
+          ),
+        );
+      }
+    } catch (e) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Unable to resend OTP')));
+    }
+
+    if (mounted) {
+      setState(() => isResending = false);
+    }
+  }
+
+  Widget otpBox(int index) {
+    return SizedBox(
+      width: 27,
+      child: TextField(
+        controller: controllers[index],
+        focusNode: focusNodes[index],
+        keyboardType: TextInputType.number,
+        textAlign: TextAlign.center,
+        style: TextStyle(fontSize: 16, color: navy),
+        maxLength: 1,
+        inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+        decoration: const InputDecoration(
+          counterText: '',
+          contentPadding: EdgeInsets.only(bottom: 4),
+          enabledBorder: UnderlineInputBorder(
+            borderSide: BorderSide(color: Color(0xFFC8C8CE), width: 1.3),
+          ),
+          focusedBorder: UnderlineInputBorder(
+            borderSide: BorderSide(color: Color(0xFF171F38), width: 1.3),
+          ),
+        ),
+        onChanged: (value) {
+          if (value.isNotEmpty && index < 5) {
+            focusNodes[index + 1].requestFocus();
+          }
+
+          if (value.isEmpty && index > 0) {
+            focusNodes[index - 1].requestFocus();
+          }
+
+          setState(() {});
+        },
       ),
+    );
+  }
+
+  Widget footerItem(IconData icon, String text) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(icon, size: 21, color: const Color(0xFF969FBE)),
+        const SizedBox(height: 4),
+        Text(
+          text,
+          textAlign: TextAlign.center,
+          style: const TextStyle(color: Color(0xFFC5C5C9), fontSize: 9),
+        ),
+      ],
     );
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.white,
-      appBar: AppBar(
-        backgroundColor: Colors.white,
-        elevation: 0,
-        scrolledUnderElevation: 0,
-        surfaceTintColor: Colors.transparent,
-        centerTitle: true,
-        title: Image.asset(
-          'assets/images/logo.png',
-          height: 34,
-          fit: BoxFit.contain,
-          errorBuilder: (context, error, stackTrace) => const Text(
-            'CuteKaya',
-            style: TextStyle(
-              color: Color(0xFF1B233D),
-              fontWeight: FontWeight.bold,
-              fontSize: 20,
-              fontFamily: 'Serif',
-            ),
-          ),
-        ),
-        automaticallyImplyLeading: false,
-      ),
+      backgroundColor: background,
       body: SafeArea(
         child: SingleChildScrollView(
-          child: Padding(
-            padding: const EdgeInsets.symmetric(
-              horizontal: 24.0,
-              vertical: 20.0,
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                const SizedBox(height: 30),
+          child: Column(
+            children: [
+              // HEADER
+              SizedBox(
+                height: 60,
+                width: double.infinity,
+                child: Stack(
+                  alignment: Alignment.center,
+                  children: [
+                    Positioned(
+                      left: 12,
+                      child: Image.asset(
+                        'assets/images/logo.png',
+                        width: 48,
+                        height: 42,
+                        fit: BoxFit.contain,
+                      ),
+                    ),
+                    Text(
+                      'CuteKaya',
+                      style: TextStyle(
+                        fontFamily: 'Georgia',
+                        fontSize: 23,
+                        color: navy,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
 
-                // Header
-                Text(
-                  "Verify Your Number",
+              // HEADER DIVIDER
+              Container(height: 1, color: const Color(0xFFDADAE3)),
+
+              const SizedBox(height: 30),
+
+              // TITLE
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                child: Text(
+                  'Verify Your Number',
                   textAlign: TextAlign.center,
                   style: TextStyle(
-                    fontSize: 34,
-                    fontFamily: 'Serif',
-                    fontWeight: FontWeight.w400,
-                    color: _darkNavy,
+                    fontFamily: 'Georgia',
+                    fontSize: 19,
+                    color: navy,
                   ),
                 ),
-                const SizedBox(height: 16),
-                Text(
-                  "We have sent a 4-digit code to your\nmobile number.",
+              ),
+
+              const SizedBox(height: 12),
+
+              // SUBTITLE
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 25),
+                child: Text(
+                  'We have sent a 6-digit code to your email.',
                   textAlign: TextAlign.center,
-                  style: TextStyle(fontSize: 16, height: 1.5, color: _textGrey),
+                  style: TextStyle(fontSize: 10, color: grey, height: 1.35),
                 ),
-                const SizedBox(height: 50),
+              ),
 
-                // ==========================================
-                // OTP INPUT FIELDS
-                // ==========================================
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                  children: List.generate(4, (index) {
-                    return SizedBox(
-                      width: 60,
-                      child: TextField(
-                        controller: _controllers[index],
-                        focusNode: _focusNodes[index],
-                        textAlign: TextAlign.center,
-                        keyboardType: TextInputType.number,
-                        maxLength: 1,
-                        style: TextStyle(
-                          fontSize: 26,
-                          fontWeight: FontWeight.w600,
-                          color: _darkNavy,
-                        ),
-                        inputFormatters: [
-                          FilteringTextInputFormatter.digitsOnly,
-                        ],
-                        decoration: InputDecoration(
-                          counterText: "",
-                          contentPadding: const EdgeInsets.only(bottom: 8),
-                          enabledBorder: UnderlineInputBorder(
-                            borderSide: BorderSide(
-                              color: _errorMessage != null
-                                  ? _errorRed
-                                  : _dividerColor,
-                              width: 1.5,
-                            ),
-                          ),
-                          focusedBorder: UnderlineInputBorder(
-                            borderSide: BorderSide(
-                              color: _errorMessage != null
-                                  ? _errorRed
-                                  : _darkNavy,
-                              width: 2.0,
-                            ),
-                          ),
-                        ),
-                        onChanged: (value) {
-                          if (_errorMessage != null) {
-                            setState(() => _errorMessage = null);
-                          }
+              const SizedBox(height: 65),
 
-                          if (value.isNotEmpty && index < 3) {
-                            _focusNodes[index + 1].requestFocus();
-                          } else if (value.isEmpty && index > 0) {
-                            _focusNodes[index - 1].requestFocus();
-                          }
-                        },
-                      ),
-                    );
-                  }),
+              // SIX OTP BOXES
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 24),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: List.generate(6, otpBox),
                 ),
+              ),
 
-                // Error message
-                if (_errorMessage != null) ...[
-                  const SizedBox(height: 16),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(Icons.error_outline, size: 16, color: _errorRed),
-                      const SizedBox(width: 6),
-                      Flexible(
-                        child: Text(
-                          _errorMessage!,
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            fontSize: 13,
-                            color: _errorRed,
-                            fontWeight: FontWeight.w500,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
+              const SizedBox(height: 27),
 
-                const SizedBox(height: 50),
-
-                // ==========================================
-                // VERIFY BUTTON
-                // ==========================================
-                SizedBox(
+              // VERIFY BUTTON
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 18),
+                child: SizedBox(
                   width: double.infinity,
-                  height: 55,
+                  height: 46,
                   child: ElevatedButton(
-                    onPressed: _verifyOtp,
+                    onPressed: isLoading ? null : verifyOTP,
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: _darkNavy,
+                      backgroundColor: navy,
+                      disabledBackgroundColor: navy,
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(4),
                       ),
                       elevation: 0,
                     ),
-                    child: const Text(
-                      "VERIFY",
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 14,
-                        letterSpacing: 1.5,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
+                    child: isLoading
+                        ? const SizedBox(
+                            height: 18,
+                            width: 18,
+                            child: CircularProgressIndicator(
+                              color: Colors.white,
+                              strokeWidth: 2,
+                            ),
+                          )
+                        : const Text(
+                            'VERIFY',
+                            style: TextStyle(
+                              fontSize: 10,
+                              letterSpacing: 1,
+                              color: Colors.white,
+                              fontWeight: FontWeight.w400,
+                            ),
+                          ),
                   ),
                 ),
-                const SizedBox(height: 30),
+              ),
 
-                // ==========================================
-                // RESEND CODE
-                // ==========================================
-                Text(
-                  "Didn't receive the code?",
-                  style: TextStyle(fontSize: 15, color: _textGrey),
-                ),
-                const SizedBox(height: 12),
-                GestureDetector(
-                  onTap: _resendCode,
-                  child: Text(
-                    "Resend Code",
-                    style: TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w600,
-                      color: _darkNavy,
-                      decoration: TextDecoration.underline,
-                      decorationColor: _darkNavy,
-                    ),
+              const SizedBox(height: 17),
+
+              // RESEND TEXT
+              Text(
+                "Didn't receive the code?",
+                style: TextStyle(color: grey, fontSize: 9),
+              ),
+
+              const SizedBox(height: 5),
+
+              GestureDetector(
+                onTap: isResending ? null : resendOTP,
+                child: Text(
+                  isResending ? 'Sending...' : 'Resend Code',
+                  style: TextStyle(
+                    color: navy,
+                    fontSize: 10,
+                    decoration: TextDecoration.underline,
                   ),
                 ),
+              ),
 
-                const SizedBox(height: 60),
-                Divider(color: _dividerColor.withOpacity(0.5)),
-                const SizedBox(height: 40),
+              const SizedBox(height: 45),
 
-                // ==========================================
-                // BRAND BADGES
-                // ==========================================
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+              // FOOTER DIVIDER
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                child: Container(height: 1, color: const Color(0xFFE5E5ED)),
+              ),
+
+              const SizedBox(height: 18),
+
+              // FOOTER ICONS
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 25),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceAround,
                   children: [
-                    _buildBrandBadge(Icons.spa_outlined, "VEGAN"),
-                    _buildBrandBadge(Icons.wash_outlined, "CRUELTY FREE"),
-                    _buildBrandBadge(Icons.water_drop_outlined, "ORGANIC"),
+                    footerItem(Icons.eco_outlined, 'VEGAN'),
+                    footerItem(
+                      Icons.volunteer_activism_outlined,
+                      'CRUELTY FREE',
+                    ),
+                    footerItem(Icons.water_drop_outlined, 'ORGANIC'),
                   ],
                 ),
-                const SizedBox(height: 40),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
       ),
-    );
-  }
-
-  // --- Helper ---
-  Widget _buildBrandBadge(IconData icon, String label) {
-    return Column(
-      children: [
-        Icon(icon, size: 28, color: const Color(0xFF9BA4D0)),
-        const SizedBox(height: 8),
-        Text(
-          label,
-          style: const TextStyle(
-            fontSize: 10,
-            letterSpacing: 1.0,
-            color: Color(0xFF9BA4D0),
-          ),
-        ),
-      ],
     );
   }
 }

@@ -1,3 +1,4 @@
+
 name: cutekaya
 description: "A new Flutter project."
 publish_to: 'none'
@@ -12,6 +13,11 @@ dependencies:
     sdk: flutter
 
   cupertino_icons: ^1.0.8
+  http: ^1.6.0
+  flutter_cashfree_pg_sdk: ^2.7.0+55
+  shared_preferences: ^2.5.3
+  image_picker: ^1.2.4
+  file_picker: ^10.3.0
 
 dev_dependencies:
   flutter_test:
